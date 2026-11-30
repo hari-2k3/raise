@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>Raise · Just say your problem</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='23' fill='%230b2a5b'/><rect x='19' y='11' width='10' height='17' rx='5' fill='white'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="citizen">
+  <div class="tricolour"></div>
+  <header class="topbar">
+    <div class="brand" translate="no">
+      <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#0b2a5b"/><path d="M10 17a16 16 0 0 0 0 14" stroke="#ff9933" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M38 17a16 16 0 0 1 0 14" stroke="#138808" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="19" y="11" width="10" height="17" rx="5" fill="#fff"/><path d="M15 24a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 33v5M19 38h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <b>Raise</b>
+    </div>
+    <div class="top-right">
+      <label class="lang-pill" translate="no">
+        <span class="sr-only">Language</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.1 8.1 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2H8c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6ZM16.3 14a16.5 16.5 0 0 0 0-4h3.4a8.1 8.1 0 0 1 0 4h-3.4Z"/></svg>
+        <select id="langSelect"></select>
+      </label>
+      <button class="icon-btn" id="a11yBtn" aria-expanded="false" aria-controls="a11yPanel" aria-label="Easy mode">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><path d="M7 9.6l5 1.1 5-1.1M12 10.7v3.6l-2.6 4.4M12 14.3l2.6 4.4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="scrim hidden" id="a11yScrim"></div>
+  <section class="sheet a11y-panel hidden" id="a11yPanel" role="dialog" aria-modal="true" aria-label="Easy mode">
+    <div class="sheet-head"><h3 data-t="a11y">Easy mode</h3><button class="link strong" id="a11yDone" type="button" data-t="done">Done</button></div>
+    <label><span data-t="largeText">Big letters</span><input type="checkbox" data-a11y="large"></label>
+    <label><span data-t="highContrast">Strong colours</span><input type="checkbox" data-a11y="contrast"></label>
+    <label><span data-t="slowVoice">Slow voice</span><input type="checkbox" data-a11y="slow"></label>
+    <label><span data-t="tapAnywhere">Tap anywhere to speak</span><input type="checkbox" data-a11y="tapany"></label>
+    <label><span data-t="readAloud">Read the screen aloud</span><input type="checkbox" data-a11y="readaloud"></label>
+  </section>
+
+  <!-- Sign in -->
+  <main class="wrap hidden" id="loginView">
+    <section class="login">
+      <h1 data-t="loginTitle">Sign in</h1>
+      <button class="btn dark block" id="digiBtn" type="button"><span data-t="digilocker">Continue with DigiLocker</span></button>
+      <div class="divider"><span data-t="or">or</span></div>
+      <form id="loginForm" class="stack">
+        <label class="field"><span data-t="aadhaar">Aadhaar number</span>
+          <input id="aadhaarInput" value="test" autocomplete="off" placeholder="XXXX XXXX XXXX" maxlength="14">
+        </label>
+        <label class="field hidden" id="otpField"><span data-t="otp">OTP</span>
+          <input id="otpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+        </label>
+        <button class="btn primary block" id="loginBtn" type="submit" data-t="getOtp">Get OTP</button>
+      </form>
+      <p class="error" id="loginError" role="alert"></p>
+      <p class="demo-hint" translate="no">Demo · Aadhaar <b>test</b> · OTP <b>000000</b></p>
+    </section>
+  </main>
+
+  <!-- App -->
+  <main class="wrap hidden" id="appView">
+    <div class="who-row">
+      <span class="hello" id="hello"></span>
+      <label class="city-pill"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><select id="city" aria-label="City"></select></label>
+    </div>
+
+    <section class="hero">
+      <h1 id="tagline">Just say your problem.</h1>
+      <div class="mic-card" id="micCard">
+        <button class="mic" id="mic" aria-label="Tap and speak">
+          <span class="mic-ring"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+        </button>
+        <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="btn stop hidden" id="stopBtn" type="button"><span class="stop-sq" aria-hidden="true"></span><span data-t="stop">Stop</span></button>
+        <p class="status" id="status" aria-live="polite"></p>
+        <p class="heard hidden" id="heard"></p>
+      </div>
+    </section>
+
+    <section class="card readback hidden" id="readback" aria-live="polite">
+      <div id="issues"></div>
+      <div class="photo-row">
+        <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+        <button class="btn soft block" id="photoBtn" type="button"><span id="photoBtnText" data-t="addPhoto">Add photo (optional)</span></button>
+        <div class="photo-added hidden" id="photoAdded">
+          <img id="photoThumb" class="thumb" alt="">
+          <span class="grow" data-t="photoAdded">Photo added.</span>
+          <button class="link" id="photoChange" type="button" data-t="change">Change</button>
+          <button class="link danger" id="photoRemove" type="button" data-t="removePhoto">Remove</button>
+        </div>
+      </div>
+      <p class="question" id="question"></p>
+      <div class="yesno">
+        <button class="btn no" id="noBtn" data-t="no">No</button>
+        <button class="btn yes" id="yesBtn" data-t="yes">Yes</button>
+      </div>
+      <p class="hint hidden" id="yesNoHint"></p>
+    </section>
+
+    <section class="card done hidden" id="done" aria-live="polite">
+      <div class="done-icon" aria-hidden="true"></div>
+      <div id="doneMsg"></div>
+      <div class="ids" id="doneIds" translate="no"></div>
+      <button class="btn primary" id="again" data-t="newComplaint">New complaint</button>
+    </section>
+
+    <section class="card callback hidden" id="callback">
+      <p class="question" id="callbackQ"></p>
+      <div class="yesno">
+        <button class="btn no" id="cbNo" data-t="no">No</button>
+        <button class="btn yes" id="cbYes" data-t="yes">Yes</button>
+      </div>
+    </section>
+
+    <details class="typebox" id="typebox">
+      <summary data-t="typeInstead">Can't speak right now? Type instead</summary>
+      <form id="typeForm">
+        <textarea id="typed" rows="3"></textarea>
+        <button class="btn primary" type="submit" data-t="send">Send</button>
+      </form>
+    </details>
+
+    <section class="mine">
+      <h2 data-t="myComplaints">My complaints</h2>
+      <div id="mine"></div>
+    </section>
+
+    <footer class="foot">
+      <button class="link" id="signOut" data-t="signOut">Sign out</button>
+      <span>·</span>
+      <a href="/official">Official console</a>
+    </footer>
+  </main>
+
+  <div class="top-toast hidden" id="topToast" role="status"></div>
+  <div id="google_translate_element" class="hidden"></div>
+  <script src="/i18n.js"></script>
+  <script src="/voice.js"></script>
+  <script src="/citizen.js"></script>
+</body>
+</html>

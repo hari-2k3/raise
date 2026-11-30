@@ -1,0 +1,253 @@
+// Raise - voice-first civic complaints for India.
+// Zero-dependency Node.js server: static pages + JSON API.
+// Starts without any keys (demo mode). Add keys in .env to switch on Sarvam AI voice and an LLM.
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+// Load .env if present (so `node server.js` picks up keys too). Missing .env is fine.
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]] && !/^your-.*-here$/.test(m[2])) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+} catch (_) { /* no .env: demo mode */ }
+const store = require('./lib/store');
+const { analyze } = require('./lib/analyze');
+const brief = require('./lib/brief');
+const sarvam = require('./lib/sarvam');
+const llm = require('./lib/llm');
+const I18N = require('./public/i18n.js');
+const { CITIES } = require('./lib/geo');
+
+const PORT = parseInt(process.env.PORT || '3000', 10);
+const PUBLIC = path.join(__dirname, 'public');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+
+store.load();
+
+function send(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+function readBody(req, limit = 12 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', c => {
+      size += c.length;
+      if (size > limit) { reject(new Error('Body too large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function readJson(req, limit = 1024 * 1024) {
+  const buf = await readBody(req, limit);
+  if (!buf.length) return {};
+  return JSON.parse(buf.toString('utf8'));
+}
+
+const validCity = c => (CITIES[c] ? c : 'chennai');
+const validLang = l => (I18N.LANGS[l] ? l : 'en');
+
+const routes = {
+  'GET /api/config': async () => ({
+    stt: sarvam.enabled() ? 'sarvam' : 'browser',
+    tts: sarvam.enabled() ? 'sarvam' : 'browser',
+    llm: llm.enabled() ? llm.MODEL : null,
+    keys: { SARVAM_API_KEY: sarvam.enabled() ? 'set' : 'not set', LLM_API_KEY: llm.enabled() ? 'set' : 'not set' },
+    cities: Object.fromEntries(Object.entries(CITIES).map(([k, v]) => [k, { name: v.name, local: v.local, defaultLang: v.defaultLang, areas: v.areas.map(a => ({ name: a.name, ward: a.ward, local: a.local })) }]))
+  }),
+
+  // Raw audio in the body (audio/webm etc). Needs SARVAM_API_KEY; the browser falls back to built-in speech recognition otherwise.
+  'POST /api/transcribe': async (req, res, url) => {
+    if (!sarvam.enabled()) return [503, { error: 'SARVAM_API_KEY not set', fallback: 'browser' }];
+    const audio = await readBody(req);
+    if (audio.length < 1000) return { transcript: '', language: null };
+    const city = CITIES[validCity(url.searchParams.get('city'))];
+    const keyterms = city.areas.flatMap(a => [a.name, ...Object.values(a.local || {})]);
+    const out = await sarvam.speechToText(audio, req.headers['content-type'], validLang(url.searchParams.get('lang')), keyterms, url.searchParams.get('translate') === '1');
+    return out;
+  },
+
+  'POST /api/tts': async req => {
+    if (!sarvam.enabled()) return [503, { error: 'SARVAM_API_KEY not set', fallback: 'browser' }];
+    const { text, lang, pace, speech } = await readJson(req);
+    const SARVAM_TTS = ['hi-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'gu-IN', 'pa-IN', 'od-IN', 'en-IN'];
+    const speechCode = speech === 'or-IN' ? 'od-IN' : (SARVAM_TTS.includes(speech) ? speech : null);
+    if (!text) return [400, { error: 'text required' }];
+    const p = Math.min(1.5, Math.max(0.5, Number(pace) || 1));
+    const audios = await sarvam.textToSpeech(String(text).slice(0, 3000), validLang(lang), p, speechCode);
+    return { audios };
+  },
+
+  'POST /api/analyze': async req => {
+    const { text, lang, city, previous } = await readJson(req);
+    return analyze({ text, lang: validLang(lang), city: validCity(city), previous: previous || null });
+  },
+
+  'POST /api/complaints': async req => {
+    const { phone, lang: rawLang, city: rawCity, transcript, issues, confidence, engine, photo: photoData } = await readJson(req, 8 * 1024 * 1024);
+    const lang = validLang(rawLang);
+    const city = validCity(rawCity);
+    if (!Array.isArray(issues) || issues.length === 0) return [400, { error: 'issues required' }];
+    const photo = photoData ? store.savePhoto('P' + Date.now(), photoData) : null;
+    const created = issues.slice(0, 5).map(issue => {
+      const clean = {
+        category: I18N.CATEGORIES[issue.category] ? issue.category : 'other',
+        area: String(issue.area || 'Unknown area').slice(0, 80),
+        ward: Number.isFinite(issue.ward) ? issue.ward : null,
+        urgency: ['high', 'medium', 'low'].includes(issue.urgency) ? issue.urgency : 'medium',
+        summary: String(issue.summary || '').slice(0, 200)
+      };
+      clean.department = clean.category;
+      const { complaint, duplicateOf } = store.addComplaint({
+        phone: String(phone || 'guest').slice(0, 20), lang, city, issue: clean,
+        transcript: String(transcript || '').slice(0, 2000), confidence, source: 'app', engine, photo
+      });
+      return { id: complaint.id, category: complaint.category, department: I18N.dept(complaint.category, lang), duplicateOf };
+    });
+    const parts = [];
+    for (const c of created) {
+      parts.push(I18N.t('filed', lang, { dept: c.department, id: I18N.spellId(c.id) }));
+      if (c.duplicateOf) parts.push(I18N.t('duplicate', lang));
+    }
+    return { created, message: parts.join(' '), displayMessage: parts.join(' ').replace(/R A, ([\d ]+)/g, (_, d) => 'RA-' + d.replace(/ /g, '')) };
+  },
+
+  'GET /api/complaints': async (req, res, url) => {
+    const phone = url.searchParams.get('phone');
+    if (!phone) return [400, { error: 'phone required' }];
+    return { complaints: store.byPhone(phone) };
+  },
+
+  // Add a photo later (e.g. after a phone-call complaint, log in with the same number and add it).
+  'POST /api/complaints/photo': async req => {
+    const { id, phone, photo } = await readJson(req, 8 * 1024 * 1024);
+    const c = store.attachPhoto(String(id || ''), String(phone || ''), photo);
+    if (!c) return [400, { error: 'Could not attach photo' }];
+    return { complaint: c };
+  },
+
+  // DEMO sign-in. Real Aadhaar OTP / DigiLocker needs a licensed partner (UIDAI AUA/KUA, DigiLocker partner API).
+  // Demo values: Aadhaar "test", OTP "60". The Aadhaar number is never stored.
+  'POST /api/login/otp': async req => {
+    const { aadhaar } = await readJson(req);
+    const a = String(aadhaar || '').replace(/\s/g, '').toLowerCase();
+    if (a !== 'test' && !/^\d{12}$/.test(a)) return [400, { error: 'Invalid Aadhaar number' }];
+    return { sent: true, to: 'XXXXXX0060' };
+  },
+  'POST /api/login': async req => {
+    const { method, aadhaar, otp } = await readJson(req);
+    if (method === 'digilocker') return { user: { id: 'citizen-demo', name: 'Demo Citizen', via: 'DigiLocker (demo)' } };
+    const a = String(aadhaar || '').replace(/\s/g, '').toLowerCase();
+    if (a === 'test' && ['000000', '60'].includes(String(otp || '').trim())) return { user: { id: 'citizen-demo', name: 'Demo Citizen', via: 'Aadhaar OTP (demo)' } };
+    return [401, { error: 'Wrong Aadhaar number or OTP' }];
+  },
+
+  // DEMO official sign-in: user "test", password "12345".
+  'POST /api/official/login': async req => {
+    const { user, password } = await readJson(req);
+    if (String(user || '').trim().toLowerCase() === 'test' && String(password || '') === '12345') return { official: { name: 'District Collector (demo)' } };
+    return [401, { error: 'Wrong user ID or password' }];
+  },
+
+  'POST /api/callback': async req => {
+    const { phone, lang, city, transcript } = await readJson(req);
+    const cb = store.addCallback({ phone: String(phone || 'guest').slice(0, 20), lang: validLang(lang), city: validCity(city), transcript: String(transcript || '').slice(0, 500) });
+    return { callback: cb, message: I18N.t('callbackDone', validLang(lang)) };
+  },
+
+  'GET /api/official/overview': async (req, res, url) => {
+    const city = validCity(url.searchParams.get('city'));
+    const complaints = store.byCity(city).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return { city, stats: brief.stats(city), clusters: brief.clusters(city), complaints, callbacks: store.callbacksByCity(city), areas: CITIES[city].areas.map(a => ({ name: a.name, ward: a.ward })) };
+  },
+
+  'GET /api/official/brief': async (req, res, url) => {
+    return brief.buildBrief(validCity(url.searchParams.get('city')), validLang(url.searchParams.get('lang')));
+  },
+
+  'POST /api/official/ask': async req => {
+    const { question, city, lang } = await readJson(req);
+    if (!question) return [400, { error: 'question required' }];
+    return brief.answerQuestion(validCity(city), String(question).slice(0, 500), validLang(lang));
+  },
+
+  'POST /api/official/status': async req => {
+    const { id, status, note } = await readJson(req);
+    if (!['received', 'in_progress', 'resolved'].includes(status)) return [400, { error: 'bad status' }];
+    const c = store.updateStatus(id, status, String(note || '').slice(0, 200));
+    if (!c) return [404, { error: 'not found' }];
+    return { complaint: c };
+  },
+
+  'POST /api/official/callback-done': async req => {
+    const { id } = await readJson(req);
+    return { callback: store.markCallbackDone(id) };
+  },
+
+  'POST /api/reset': async () => {
+    store.reset();
+    return { ok: true };
+  },
+
+  'GET /api/health': async () => ({ ok: true })
+};
+
+function servePhoto(res, pathname) {
+  const file = path.basename(pathname);
+  fs.readFile(path.join(store.PHOTO_DIR, file), (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    const ext = path.extname(file);
+    res.writeHead(200, { 'Content-Type': ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'max-age=86400' });
+    res.end(data);
+  });
+}
+
+function serveStatic(req, res, pathname) {
+  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname;
+  const full = path.normalize(path.join(PUBLIC, file));
+  if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end('Forbidden'); }
+  fs.readFile(full, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end('Not found');
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const handler = routes[req.method + ' ' + url.pathname];
+  if (handler) {
+    try {
+      const out = await handler(req, res, url);
+      if (Array.isArray(out)) send(res, out[0], out[1]);
+      else send(res, 200, out);
+    } catch (err) {
+      console.error('[api]', req.method, url.pathname, err.message);
+      send(res, 500, { error: err.message });
+    }
+    return;
+  }
+  if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Unknown API route' });
+  if (url.pathname.startsWith('/photos/')) return servePhoto(res, url.pathname);
+  serveStatic(req, res, url.pathname);
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Raise is running on http://localhost:${PORT}`);
+  console.log(`  Citizen app:      http://localhost:${PORT}/`);
+  console.log(`  Official console: http://localhost:${PORT}/official`);
+  console.log(`  Voice: ${sarvam.enabled() ? 'Sarvam AI' : 'browser built-in (SARVAM_API_KEY not set)'}`);
+  console.log(`  Understanding: ${llm.enabled() ? 'LLM ' + llm.MODEL : 'rule engine (LLM_API_KEY not set)'}`);
+});

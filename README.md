@@ -1,1 +1,126 @@
-# raise
+# 📢 Raise: just say your problem
+
+**Voice-first civic complaints for India.** A citizen speaks their problem in Tamil, Hindi, Bengali, English, or a mix of them. Raise understands it, finds the right department and area, reads it back for confirmation, files it, and sends updates back by voice. The official gets a **spoken daily brief** of what citizens are actually saying.
+
+> No portal. No login maze. No forms. No running behind anyone for updates.
+
+Built for the **Scaler × Wispr Flow "India Runs on Voice" hackathon**, theme: *Public infrastructure and civic services*.
+
+---
+
+## ▶️ Run it (one command)
+
+```bash
+docker compose up --build
+```
+
+Then open in **Google Chrome**:
+
+| Page | URL |
+|---|---|
+| Citizen app | http://localhost:3000/ |
+| Official console | http://localhost:3000/official |
+
+**No API keys are needed.** Without keys, Raise runs in **demo mode**:
+- **Voice** uses Chrome's built-in speech recognition and speech synthesis (Tamil, Hindi, Bengali, English).
+- **Understanding** uses a built-in multilingual rule engine.
+
+The app shows a "key not set" note at the bottom of each page so you know which mode you're in.
+
+Without Docker: `node server.js`. It needs Node 18 or newer and has **zero npm dependencies**.
+
+### Optional: switch on full AI
+Copy `.env.example` to `.env` and add keys:
+
+| Key | What it switches on |
+|---|---|
+| `SARVAM_API_KEY` | Sarvam AI speech-to-text (22 Indian languages, auto language detection, phone-quality audio) and Indian-voice text-to-speech |
+| `LLM_API_KEY` (+ `LLM_BASE_URL`, `LLM_MODEL`) | An LLM for understanding free-form speech, the AI-written daily brief and answers to officials' questions. Works with any OpenAI-compatible API. |
+
+If a paid service fails or goes down, Raise **automatically falls back** to the browser voice and the rule engine, so the core flow never breaks.
+
+---
+
+## 🌐 Languages
+- **Built in (voice and text):** Tamil, Hindi, Bengali, English, written in respectful everyday language (common English words like "complaint" are fine, slang is avoided).
+- **16 more Indian languages** through the 🌐 *More* menu: Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu, Nepali, Maithili, Konkani, Sindhi, Sanskrit, Dogri, Manipuri. The screen is translated by Google Translate, Raise listens in that language, and with a Sarvam key the speech is translated to English for understanding. Spoken replies read the translated screen text. (Needs internet.)
+
+## 🎙️ The core voice flow (end to end)
+
+1. **Citizen taps the mic and speaks**, for example *"அண்ணா நகர் 5வது தெருவில் மூணு நாளா தண்ணி வரல"* ("No water on Anna Nagar 5th street for 3 days").
+2. **Raise understands it**: category (water), department (Water Supply), area and ward (Anna Nagar, Ward 8), urgency (high, because it has lasted 3+ days).
+3. **It reads back in the same language**: *"அண்ணா நகர் பகுதியில் குடிநீர் பிரச்சனை. இது சரியா?"* ("Water problem in Anna Nagar. Is this correct?")
+4. **Citizen says "ஆமாம்" / "हाँ" / "yes"**, or taps the big green button.
+5. **The complaint is filed**, and the tracking number is spoken digit by digit: *"R A, 1 0 3 1"*.
+6. **The official console updates live.** The issue joins its cluster, the ward map heats up, and it shows up in tomorrow's spoken brief.
+7. **The official taps "Resolve"** and every citizen who reported that issue gets the update in their own language, with a ▶ play button.
+
+## 📷 Photo (optional)
+- In the app, the citizen can add a photo before confirming. The read-back card shows **City · Area · Ward · Issue · Photo (Uploaded / Not uploaded)**.
+- They can also **add a photo later** from "My complaints", using the same phone number.
+- **Phone-call channel (roadmap):** if a caller says "yes" to adding a photo, the agent says: *"Open Raise with this same number and add the picture. Your complaint will be registered once the photo is added. Or say 'skip photo' to register it now without one."*
+- Photos are resized on the phone (max 1280 px) before upload, so it works on slow networks.
+
+## 🛟 When things go wrong
+
+| Situation | What Raise does |
+|---|---|
+| Silence or too short | "I didn't hear anything. Press the button and tell me your problem." |
+| Noise or a low-confidence short phrase | Doesn't guess. Asks them to hold the phone closer and say it again. |
+| Recognition unsure | Never files directly. Always reads back and asks for confirmation. Flags "check transcript" for the official. |
+| No location mentioned | Asks only one thing: "Which street or area is this?", then merges the answer. |
+| Two problems in one sentence | "I heard 2 different problems. I will file them separately." |
+| Wrong understanding | Citizen says "no", Raise asks "What should I change?" and the correction is applied by voice. |
+| Spoke a different language than selected | Quietly switches to the language they spoke. |
+| Fails twice in a row | Offers a human callback: "Shall someone from our team call you?" The request shows up on the official console. |
+| Same issue already reported in the area | Links them: "Others have also reported this. I have added your voice to it." The issue gets more priority. |
+| Not a complaint ("hello") | Explains what Raise can help with. |
+| Mic blocked or unsupported browser | Explains and opens the type-instead box. |
+| Sarvam / LLM down or out of credits | Falls back to the browser voice and the rule engine automatically. |
+
+## ♿ Easy mode (accessibility)
+Built for the people portals leave out, and it works for everyone.
+
+| Feature | Who it helps |
+|---|---|
+| Voice in, voice out, in everyday spoken language (not formal or literary) | People who can't read or write well, first-time smartphone users |
+| 🔠 Big letters | Elderly people, low vision |
+| 🌓 Strong colours (high contrast) | Low vision, bright sunlight |
+| 🐢 Slow voice | Elderly people, hard of hearing |
+| 👆 Tap anywhere to speak | Blind users, shaky hands, motor difficulties |
+| 🔊 Read the screen aloud (tap any text to hear it) | Blind and low-literacy users |
+| ⌨️ Space bar to talk, screen-reader labels, visible focus | Keyboard and screen-reader users |
+| 📳 Vibration when listening starts and when a complaint is filed | Deaf-blind users, noisy places |
+| ✍️ Type instead | People who can't speak, or who are in a quiet place |
+
+## 🏛️ Official console
+- **Today's Brief**: a spoken summary of the top issues, with trends against yesterday, in English, Hindi, Tamil or Bengali.
+- **Ask by voice**: for example *"Which wards still have pending water complaints?"*
+- **Issue clusters** (same problem plus same area), a **ward heat map**, **callback requests**
+- **🔊 Hear citizen**: plays each complaint aloud in the citizen's own language
+- **Live 🔔 alert** the moment a new voice complaint arrives
+- **One-tap status updates** with an optional note, delivered to citizens as voice updates in their language
+
+## 🧱 Architecture
+
+```
+Browser (citizen / official)
+  ├─ voice.js   mic → Sarvam STT (if key) → else Chrome speech recognition
+  │             text → Sarvam TTS (if key) → else browser speech synthesis
+  └─ fetch /api/*
+Node.js server (no dependencies)
+  ├─ lib/analyze.js  LLM (if key) → else multilingual rule engine
+  ├─ lib/brief.js    clusters, trends, spoken brief, Q&A
+  ├─ lib/store.js    JSON-file storage, duplicate linking
+  ├─ lib/sarvam.js   Sarvam AI connector
+  └─ lib/llm.js      any OpenAI-compatible LLM
+```
+
+Sample data: 30 fictional complaints across Chennai, Patna and Kolkata (5 areas each). Use "Reset demo data" on the official console to restore it.
+
+Run the rule-engine checks with `npm test`.
+
+## Prototype limits (honest)
+- OTP login is skipped: the phone number is just an identifier.
+- The phone-call channel (toll-free number with the same AI voice agent) is on the roadmap, not in this build.
+- Browser speech recognition quality depends on Chrome. Sarvam gives much better accuracy for dialects and mixed speech.

@@ -1,0 +1,266 @@
+// Official console: spoken daily brief, voice Q&A, clusters, ward map, status updates.
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }
+  };
+  const S = { city: store.get('raise.off.city') || 'chennai', lang: store.get('raise.off.lang') || 'en', filter: 'open', data: null, config: null, seen: new Set(), firstLoad: true };
+
+  async function api(path, body) {
+    const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Request failed');
+    return j;
+  }
+
+  const ago = iso => {
+    const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60);
+    return h < 24 ? h + 'h ago' : Math.round(h / 24) + 'd ago';
+  };
+
+  // ---------- Brief + questions ----------
+  async function playBrief() {
+    const btn = $('playBrief');
+    if (btn.dataset.playing === '1') { Voice.hush(); btn.dataset.playing = ''; btn.textContent = '▶ Play brief'; return; }
+    btn.textContent = '…';
+    try {
+      const b = await api(`/api/official/brief?city=${S.city}&lang=${S.lang}`);
+      $('briefText').textContent = b.text;
+      btn.dataset.playing = '1';
+      btn.textContent = '■ Stop';
+      await Voice.speak(b.text, S.lang);
+    } catch (err) {
+      $('briefText').textContent = 'Could not load the brief: ' + err.message;
+    }
+    btn.dataset.playing = '';
+    btn.textContent = '▶ Play brief';
+  }
+
+  async function ask(question) {
+    if (!question) return;
+    $('askInput').value = question;
+    $('answer').textContent = '…';
+    try {
+      const a = await api('/api/official/ask', { question, city: S.city, lang: S.lang });
+      $('answer').textContent = a.text;
+      await Voice.speak(a.text, a.engine === 'llm' ? S.lang : 'en');
+    } catch (err) {
+      $('answer').textContent = 'Could not answer: ' + err.message;
+    }
+  }
+
+  async function askByVoice() {
+    const mic = $('askMic');
+    if (Voice.isListening()) { Voice.stop(); return; }
+    if (!Voice.canListen()) { $('answer').textContent = 'Voice input needs Chrome (or a Sarvam key). You can type the question instead.'; return; }
+    mic.dataset.state = 'listening';
+    $('answer').textContent = 'Listening…';
+    const r = await Voice.listen(S.lang, { maxMs: 20000, city: S.city, onPartial: txt => { $('askInput').value = txt; } });
+    mic.dataset.state = 'idle';
+    if (r.error === 'mic-blocked') { $('answer').textContent = 'Microphone is blocked. Allow it, or type the question.'; return; }
+    if (!r.transcript) { $('answer').textContent = "I didn't hear a question. Tap the mic and ask again."; return; }
+    ask(r.transcript);
+  }
+
+  // ---------- Rendering ----------
+  function renderStats(s) {
+    const items = [
+      ['Open complaints', s.open, ''],
+      ['High urgency', s.high, 'hot'],
+      ['New in last 24h', s.last24, ''],
+      ['Waiting for callback', s.callbacks, s.callbacks ? 'warn' : '']
+    ];
+    $('stats').innerHTML = items.map(([label, n, cls]) => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span></div>`).join('');
+  }
+
+  function trendLabel(g) {
+    if (g.trend === 'new') return '<span class="trend up">new today</span>';
+    if (g.trend === 'flat') return '<span class="trend">no new</span>';
+    if (g.trend > 0) return `<span class="trend up">▲ ${g.trend}%</span>`;
+    if (g.trend < 0) return `<span class="trend down">▼ ${Math.abs(g.trend)}%</span>`;
+    return '<span class="trend">= same</span>';
+  }
+
+  function renderClusters(list) {
+    const rows = list.filter(g => g.open > 0).slice(0, 8);
+    if (!rows.length) { $('clusters').innerHTML = '<p class="muted">No open issues. 🎉</p>'; return; }
+    const max = Math.max(...rows.map(g => g.open));
+    $('clusters').innerHTML = rows.map(g => `
+      <div class="cluster">
+        <span class="icon">${I18N.CATEGORY_ICONS[g.category] || '📢'}</span>
+        <div class="cl-body">
+          <div class="cl-title"><b>${esc(I18N.cat(g.category, 'en'))}</b> · ${esc(g.area)}${g.ward ? ' (Ward ' + g.ward + ')' : ''}</div>
+          <div class="bar"><i style="width:${Math.round((g.open / max) * 100)}%"></i></div>
+          <small>${g.open} open · ${g.last24} in last 24h ${g.high ? '· <span class="hot">' + g.high + ' urgent</span>' : ''}</small>
+        </div>
+        ${trendLabel(g)}
+      </div>`).join('');
+  }
+
+  function renderWardMap(data) {
+    const counts = {};
+    data.complaints.filter(c => c.status !== 'resolved').forEach(c => { counts[c.area] = (counts[c.area] || 0) + 1; });
+    const max = Math.max(1, ...Object.values(counts));
+    $('wardmap').innerHTML = data.areas.map(a => {
+      const n = counts[a.name] || 0;
+      const heat = n / max;
+      return `<div class="ward" style="--heat:${heat.toFixed(2)}"><b>${n}</b><span>${esc(a.name)}</span><small>Ward ${a.ward}</small></div>`;
+    }).join('');
+  }
+
+  function renderCallbacks(list) {
+    if (!list.length) { $('callbacks').innerHTML = '<p class="muted">No pending callbacks.</p>'; return; }
+    $('callbacks').innerHTML = list.map(cb => `
+      <div class="cb">
+        <div><b>📞 ${esc(cb.phone)}</b> <small>${esc(I18N.LANGS[cb.lang] ? I18N.LANGS[cb.lang].label : cb.lang)} · ${ago(cb.createdAt)}</small>
+        <p class="muted">${esc(cb.transcript || 'Could not be understood by voice')}</p></div>
+        <button class="btn small" data-cb="${esc(cb.id)}">Mark called</button>
+      </div>`).join('');
+    $('callbacks').querySelectorAll('[data-cb]').forEach(b => { b.onclick = async () => { await api('/api/official/callback-done', { id: b.dataset.cb }); load(); }; });
+  }
+
+  function filtered(list) {
+    if (S.filter === 'open') return list.filter(c => c.status !== 'resolved');
+    if (S.filter === 'high') return list.filter(c => c.urgency === 'high' && c.status !== 'resolved');
+    if (S.filter === 'resolved') return list.filter(c => c.status === 'resolved');
+    return list;
+  }
+
+  function renderComplaints(list) {
+    const rows = filtered(list);
+    if (!rows.length) { $('complaints').innerHTML = '<p class="muted">Nothing here.</p>'; return; }
+    $('complaints').innerHTML = rows.map(c => {
+      const isNew = !S.firstLoad && !S.seen.has(c.id);
+      return `
+      <div class="row ${isNew ? 'flash' : ''} urgency-${c.urgency}">
+        <span class="icon">${I18N.CATEGORY_ICONS[c.category] || '📢'}</span>
+        <div class="row-body">
+          <div class="row-top"><b>${esc(c.id)}</b> · ${esc(I18N.cat(c.category, 'en'))} · ${esc(c.area)}${c.ward ? ' (Ward ' + c.ward + ')' : ''}
+            ${c.urgency === 'high' ? '<span class="pill hot">urgent</span>' : ''}
+            ${c.duplicateOf ? `<span class="pill">same as ${esc(c.duplicateOf)}</span>` : ''}
+            ${c.supporters ? `<span class="pill">+${c.supporters} more citizens</span>` : ''}
+            ${c.confidence === 'low' ? '<span class="pill warn">check transcript</span>' : ''}
+            ${c.photo ? '<span class="pill">📷 photo</span>' : ''}
+          </div>
+          <p class="quote">“${esc(c.transcript)}”</p>
+          ${c.photo ? `<a href="${esc(c.photo)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(c.photo)}" alt="Photo from citizen"></a>` : ''}
+          <small class="muted">${esc(I18N.LANGS[c.lang] ? I18N.LANGS[c.lang].label : c.lang)} · ${ago(c.createdAt)} · ${esc(I18N.dept(c.category, 'en'))}</small>
+        </div>
+        <div class="row-actions">
+          <button class="btn small hear" data-hear="${esc(c.id)}">🔊 Hear citizen</button>
+          <span class="badge s-${c.status}">${esc(I18N.status(c.status, 'en'))}</span>
+          ${c.status !== 'resolved' ? `
+            <input class="note" data-note="${esc(c.id)}" placeholder="Note for citizen (optional)">
+            ${c.status === 'received' ? `<button class="btn small" data-id="${esc(c.id)}" data-s="in_progress">Start work</button>` : ''}
+            <button class="btn small primary" data-id="${esc(c.id)}" data-s="resolved">Resolve</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    $('complaints').querySelectorAll('[data-hear]').forEach(b => {
+      b.onclick = () => {
+        const c = list.find(x => x.id === b.dataset.hear);
+        if (c) Voice.speak(c.transcript, c.lang);
+      };
+    });
+    $('complaints').querySelectorAll('[data-s]').forEach(b => {
+      b.onclick = async () => {
+        const noteEl = $('complaints').querySelector(`[data-note="${b.dataset.id}"]`);
+        b.disabled = true;
+        await api('/api/official/status', { id: b.dataset.id, status: b.dataset.s, note: noteEl ? noteEl.value.trim() : '' });
+        load();
+      };
+    });
+  }
+
+  function toast(c) {
+    const el = $('toast');
+    el.innerHTML = `<b>🔔 New voice complaint</b><span>${I18N.CATEGORY_ICONS[c.category] || '📢'} ${esc(I18N.cat(c.category, 'en'))} · ${esc(c.area)}${c.urgency === 'high' ? ' · <em>urgent</em>' : ''}</span><small>“${esc(c.transcript)}”</small>`;
+    el.classList.remove('hidden');
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.18); } catch (_) {}
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.classList.add('hidden'), 7000);
+  }
+
+  async function load() {
+    try {
+      const data = await api('/api/official/overview?city=' + S.city);
+      S.data = data;
+      renderStats(data.stats);
+      renderClusters(data.clusters);
+      renderWardMap(data);
+      renderCallbacks(data.callbacks);
+      renderComplaints(data.complaints);
+      if (!S.firstLoad) {
+        const fresh = data.complaints.filter(c => !S.seen.has(c.id));
+        if (fresh.length) toast(fresh[0]);
+      }
+      data.complaints.forEach(c => S.seen.add(c.id));
+      S.firstLoad = false;
+    } catch (err) {
+      $('complaints').innerHTML = '<p class="muted">Could not load data: ' + esc(err.message) + '</p>';
+    }
+  }
+
+  function initGate() {
+    const signedIn = store.get('raise.official') === '1';
+    document.getElementById('gate').classList.toggle('hidden', signedIn);
+    $('gateForm').onsubmit = async e => {
+      e.preventDefault();
+      $('gErr').textContent = '';
+      try {
+        await api('/api/official/login', { user: $('gUser').value, password: $('gPass').value });
+        store.set('raise.official', '1');
+        $('gate').classList.add('hidden');
+      } catch (_) { $('gErr').textContent = 'Wrong user ID or password.'; }
+    };
+    $('offSignOut').onclick = e => { e.preventDefault(); store.set('raise.official', ''); $('gPass').value = ''; $('gate').classList.remove('hidden'); };
+  }
+
+  async function init() {
+    initGate();
+    S.config = await api('/api/config');
+    Voice.init(S.config);
+    const sel = $('city');
+    Object.entries(S.config.cities).forEach(([k, c]) => {
+      const o = document.createElement('option');
+      o.value = k; o.textContent = c.name + ' district';
+      if (k === S.city) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = () => { S.city = sel.value; store.set('raise.off.city', S.city); S.firstLoad = true; S.seen.clear(); $('briefText').textContent = ''; $('answer').textContent = ''; load(); };
+    $('lang').value = S.lang;
+    $('lang').onchange = () => { S.lang = $('lang').value; store.set('raise.off.lang', S.lang); };
+    $('playBrief').onclick = playBrief;
+    $('askMic').onclick = askByVoice;
+    $('askForm').onsubmit = e => { e.preventDefault(); ask($('askInput').value.trim()); };
+    $('filters').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        $('filters').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        S.filter = b.dataset.f;
+        if (S.data) renderComplaints(S.data.complaints);
+      };
+    });
+    $('resetDemo').onclick = async e => {
+      e.preventDefault();
+      const link = e.target;
+      if (link.dataset.armed !== '1') { link.dataset.armed = '1'; link.textContent = 'Click again to reset all data'; setTimeout(() => { link.dataset.armed = ''; link.textContent = 'Reset demo data'; }, 4000); return; }
+      await api('/api/reset', {});
+      link.dataset.armed = ''; link.textContent = 'Reset demo data';
+      S.firstLoad = true; S.seen.clear(); load();
+    };
+    $('engine').textContent = S.config.llm
+      ? `Brief & answers: LLM (${S.config.llm}) · Voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser'}`
+      : `Demo mode — brief & answers: rule engine (LLM_API_KEY not set) · voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser built-in (SARVAM_API_KEY not set)'}`;
+    await load();
+    setInterval(load, 5000); // new citizen complaints appear live
+  }
+
+  init();
+})();

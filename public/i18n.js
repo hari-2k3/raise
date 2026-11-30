@@ -1,0 +1,697 @@
+// Shared language strings for Raise. Loaded by the browser and by the Node server.
+// Written in everyday spoken language (with common English words like "complaint", "button"),
+// not formal literary language, so anyone can understand it.
+(function (root) {
+  const LANGS = {
+    "en": {
+      "label": "English",
+      "short": "EN",
+      "speech": "en-IN"
+    },
+    "hi": {
+      "label": "हिन्दी",
+      "short": "हिं",
+      "speech": "hi-IN"
+    },
+    "ta": {
+      "label": "தமிழ்",
+      "short": "த",
+      "speech": "ta-IN"
+    },
+    "bn": {
+      "label": "বাংলা",
+      "short": "বাং",
+      "speech": "bn-IN"
+    }
+  };
+
+  const CATEGORY_ICONS = {
+    "water": "💧",
+    "roads": "🚧",
+    "electricity": "⚡",
+    "streetlight": "💡",
+    "drainage": "🌊",
+    "garbage": "🗑️",
+    "pension": "👵",
+    "ration": "🍚",
+    "other": "📢"
+  };
+
+  const CATEGORIES = {
+    "water": {
+      "en": "Water supply",
+      "hi": "पानी",
+      "ta": "குடிநீர்",
+      "bn": "জল"
+    },
+    "roads": {
+      "en": "Roads",
+      "hi": "सड़क",
+      "ta": "சாலை",
+      "bn": "রাস্তা"
+    },
+    "electricity": {
+      "en": "Electricity",
+      "hi": "बिजली",
+      "ta": "மின்சாரம்",
+      "bn": "বিদ্যুৎ"
+    },
+    "streetlight": {
+      "en": "Street lights",
+      "hi": "स्ट्रीट लाइट",
+      "ta": "தெரு விளக்கு",
+      "bn": "রাস্তার আলো"
+    },
+    "drainage": {
+      "en": "Drainage",
+      "hi": "नाली",
+      "ta": "கழிவுநீர்",
+      "bn": "নর্দমা"
+    },
+    "garbage": {
+      "en": "Garbage",
+      "hi": "कचरा",
+      "ta": "குப்பை",
+      "bn": "আবর্জনা"
+    },
+    "pension": {
+      "en": "Pension",
+      "hi": "पेंशन",
+      "ta": "பென்ஷன்",
+      "bn": "পেনশন"
+    },
+    "ration": {
+      "en": "Ration",
+      "hi": "राशन",
+      "ta": "ரேஷன்",
+      "bn": "রেশন"
+    },
+    "other": {
+      "en": "General",
+      "hi": "सामान्य",
+      "ta": "பொது",
+      "bn": "সাধারণ"
+    }
+  };
+
+  const DEPARTMENTS = {
+    "water": {
+      "en": "Water Supply Department",
+      "hi": "पानी सप्लाई विभाग",
+      "ta": "குடிநீர் வழங்கல் துறை",
+      "bn": "জল সরবরাহ বিভাগ"
+    },
+    "roads": {
+      "en": "Roads Department",
+      "hi": "सड़क विभाग",
+      "ta": "சாலைத் துறை",
+      "bn": "সড়ক বিভাগ"
+    },
+    "electricity": {
+      "en": "Electricity Board",
+      "hi": "बिजली विभाग",
+      "ta": "மின்சார வாரியம்",
+      "bn": "বিদ্যুৎ দপ্তর"
+    },
+    "streetlight": {
+      "en": "Street Lighting Department",
+      "hi": "स्ट्रीट लाइट विभाग",
+      "ta": "தெரு விளக்கு பிரிவு",
+      "bn": "রাস্তার আলো বিভাগ"
+    },
+    "drainage": {
+      "en": "Drainage Department",
+      "hi": "नाली-सीवर विभाग",
+      "ta": "கழிவுநீர் அகற்றல் பிரிவு",
+      "bn": "নিকাশি বিভাগ"
+    },
+    "garbage": {
+      "en": "Solid Waste Department",
+      "hi": "सफ़ाई विभाग",
+      "ta": "சுகாதாரப் பிரிவு",
+      "bn": "বর্জ্য ব্যবস্থাপনা বিভাগ"
+    },
+    "pension": {
+      "en": "Social Welfare Department",
+      "hi": "पेंशन ऑफिस",
+      "ta": "பென்ஷன் அலுவலகம்",
+      "bn": "সমাজকল্যাণ দপ্তর"
+    },
+    "ration": {
+      "en": "Civil Supplies Department",
+      "hi": "राशन ऑफिस",
+      "ta": "ரேஷன் அலுவலகம்",
+      "bn": "খাদ্য সরবরাহ দপ্তর"
+    },
+    "other": {
+      "en": "Public Grievance Cell",
+      "hi": "शिकायत सेल",
+      "ta": "பொது குறைதீர் பிரிவு",
+      "bn": "জনঅভিযোগ সেল"
+    }
+  };
+
+  const STATUS = {
+    "received": {
+      "en": "Received",
+      "hi": "मिल गई",
+      "ta": "பெறப்பட்டது",
+      "bn": "পাওয়া গেছে"
+    },
+    "in_progress": {
+      "en": "In progress",
+      "hi": "काम चल रहा है",
+      "ta": "பணி நடக்கிறது",
+      "bn": "কাজ চলছে"
+    },
+    "resolved": {
+      "en": "Resolved",
+      "hi": "समाधान हो गया",
+      "ta": "சரிசெய்யப்பட்டது",
+      "bn": "সমাধান হয়েছে"
+    }
+  };
+
+  const T = {
+    "tagline": {
+      "en": "Just say your problem.",
+      "hi": "बस अपनी समस्या बोलिए।",
+      "ta": "உங்கள் பிரச்சனையைச் சொல்லுங்கள்.",
+      "bn": "শুধু আপনার সমস্যাটা বলুন।"
+    },
+    "tapToSpeak": {
+      "en": "Tap and speak",
+      "hi": "बटन दबाइए और बोलिए",
+      "ta": "பட்டன்-ஐ அழுத்தி பேசுங்கள்",
+      "bn": "বোতাম চেপে বলুন"
+    },
+    "tapToStop": {
+      "en": "Tap when done",
+      "hi": "बोलकर दबाइए",
+      "ta": "பேசி முடித்ததும் அழுத்துங்கள்",
+      "bn": "শেষ হলে চাপুন"
+    },
+    "listening": {
+      "en": "Listening…",
+      "hi": "सुन रहे हैं…",
+      "ta": "கேட்கிறோம்…",
+      "bn": "শুনছি…"
+    },
+    "thinking": {
+      "en": "Understanding…",
+      "hi": "समझ रहे हैं…",
+      "ta": "புரிந்துகொள்கிறோம்…",
+      "bn": "বুঝছি…"
+    },
+    "youSaid": {
+      "en": "We heard",
+      "hi": "हमने सुना",
+      "ta": "நீங்கள் சொன்னது",
+      "bn": "আমরা শুনলাম"
+    },
+    "noSpeech": {
+      "en": "I didn't hear anything. Press the button and tell me your problem.",
+      "hi": "कुछ सुनाई नहीं दिया। बटन दबाकर अपनी समस्या बताइए।",
+      "ta": "எதுவும் கேட்கவில்லை. பட்டன்-ஐ அழுத்தி உங்கள் பிரச்சனையைச் சொல்லுங்கள்.",
+      "bn": "কিছু শুনতে পেলাম না। বোতাম চেপে আপনার সমস্যাটা বলুন।"
+    },
+    "unclear": {
+      "en": "I couldn't hear that clearly. Can you hold the phone a bit closer and say it again?",
+      "hi": "ठीक से सुनाई नहीं दिया। फ़ोन थोड़ा पास रखकर फिर से बोलिए।",
+      "ta": "சரியாகக் கேட்கவில்லை. போனை அருகில் வைத்து மீண்டும் சொல்லுங்கள்.",
+      "bn": "পরিষ্কার শুনতে পেলাম না। ফোনটা একটু কাছে ধরে আবার বলুন।"
+    },
+    "notComplaint": {
+      "en": "I can help you file complaints about water, roads, electricity, street lights, drainage, garbage, pension or ration. Please tell me your problem.",
+      "hi": "मैं पानी, सड़क, बिजली, स्ट्रीट लाइट, नाली, कचरा, पेंशन या राशन की शिकायत दर्ज करने में आपकी मदद कर सकता हूँ। अपनी समस्या बताइए।",
+      "ta": "குடிநீர், சாலை, மின்சாரம், தெரு விளக்கு, கழிவுநீர், குப்பை, பென்ஷன், ரேஷன் தொடர்பான புகார்களைப் பதிவு செய்ய உதவுகிறோம். உங்கள் பிரச்சனையைச் சொல்லுங்கள்.",
+      "bn": "জল, রাস্তা, বিদ্যুৎ, রাস্তার আলো, নর্দমা, আবর্জনা, পেনশন বা রেশন নিয়ে অভিযোগ জানাতে আমি সাহায্য করতে পারি। আপনার সমস্যাটা বলুন।"
+    },
+    "askLocation": {
+      "en": "Which street or area is this?",
+      "hi": "यह किस गली या मोहल्ले में है?",
+      "ta": "இது எந்தத் தெரு அல்லது பகுதியில் உள்ளது?",
+      "bn": "এটা কোন রাস্তা বা এলাকায়?"
+    },
+    "askChange": {
+      "en": "What should I change?",
+      "hi": "क्या बदलना है?",
+      "ta": "என்ன மாற்ற வேண்டும்? சொல்லுங்கள்.",
+      "bn": "কী বদলাতে হবে?"
+    },
+    "isCorrect": {
+      "en": "Is this correct?",
+      "hi": "क्या यह सही है?",
+      "ta": "இது சரியா?",
+      "bn": "এটা কি ঠিক?"
+    },
+    "sayYesNo": {
+      "en": "Tap Yes to register, or No to change.",
+      "hi": "दर्ज करने के लिए \"हाँ\", बदलने के लिए \"नहीं\" दबाइए।",
+      "ta": "பதிவு செய்ய \"ஆம்\", மாற்ற \"இல்லை\" அழுத்துங்கள்.",
+      "bn": "নথিভুক্ত করতে \"হ্যাঁ\", বদলাতে \"না\" চাপুন।"
+    },
+    "summary": {
+      "en": "{cat} problem at {loc}",
+      "hi": "{loc} में {cat} की समस्या",
+      "ta": "{loc}-ல் {cat} பிரச்சனை",
+      "bn": "{loc} এলাকায় {cat} সমস্যা"
+    },
+    "twoIssues": {
+      "en": "I heard {n} different problems. I will file them separately.",
+      "hi": "आपने {n} अलग-अलग समस्याएँ बताईं। हम सबकी अलग शिकायत दर्ज कर रहे हैं।",
+      "ta": "நீங்கள் {n} தனித்தனி பிரச்சனைகளைச் சொல்லியுள்ளீர்கள். ஒவ்வொன்றையும் தனியாகப் பதிவு செய்கிறோம்.",
+      "bn": "আমি {n}টি আলাদা সমস্যা শুনলাম। আলাদাভাবে নথিভুক্ত করছি।"
+    },
+    "filed": {
+      "en": "Your complaint is registered. Department: {dept}. Your number: {id}.",
+      "hi": "आपकी शिकायत दर्ज हो गई है। विभाग: {dept}। आपका नंबर: {id}।",
+      "ta": "உங்கள் புகார் பதிவு செய்யப்பட்டது. துறை: {dept}. உங்கள் எண்: {id}.",
+      "bn": "আপনার অভিযোগ নথিভুক্ত হয়েছে। বিভাগ: {dept}। আপনার নম্বর: {id}।"
+    },
+    "duplicate": {
+      "en": "Others have also reported this. I have added your voice to it.",
+      "hi": "यह समस्या और लोगों ने भी बताई है। आपकी आवाज़ भी इसमें जोड़ दी गई है।",
+      "ta": "இதே பிரச்சனையை வேறு சிலரும் தெரிவித்துள்ளனர். உங்கள் குரலும் அதில் சேர்க்கப்பட்டது.",
+      "bn": "অন্যরাও এটা জানিয়েছেন। আপনার কণ্ঠও এতে যোগ করা হলো।"
+    },
+    "callbackOffer": {
+      "en": "Shall someone from our team call you?",
+      "hi": "क्या हमारी टीम से कोई आपको कॉल करे?",
+      "ta": "எங்கள் குழுவிலிருந்து ஒருவர் உங்களை அழைக்கலாமா?",
+      "bn": "আমাদের দল থেকে কেউ কি আপনাকে ফোন করবে?"
+    },
+    "callbackDone": {
+      "en": "Done. Someone will call you soon.",
+      "hi": "ठीक है। जल्द ही कोई आपको कॉल करेगा।",
+      "ta": "சரி. விரைவில் உங்களுக்கு அழைப்பு வரும்.",
+      "bn": "ঠিক আছে। শিগগিরই কেউ আপনাকে ফোন করবে।"
+    },
+    "noForms": {
+      "en": "No forms",
+      "hi": "फ़ॉर्म नहीं",
+      "ta": "ஃபார்ம் இல்லை",
+      "bn": "ফর্ম নেই"
+    },
+    "noLogin": {
+      "en": "No login",
+      "hi": "लॉगिन नहीं",
+      "ta": "லாகின் இல்லை",
+      "bn": "লগইন নেই"
+    },
+    "noQueue": {
+      "en": "No queue",
+      "hi": "लाइन नहीं",
+      "ta": "வரிசை இல்லை",
+      "bn": "লাইন নেই"
+    },
+    "step1": {
+      "en": "Speak",
+      "hi": "बोलिए",
+      "ta": "பேசுங்க",
+      "bn": "বলুন"
+    },
+    "step2": {
+      "en": "Confirm",
+      "hi": "पुष्टि करें",
+      "ta": "சரிபாருங்க",
+      "bn": "নিশ্চিত করুন"
+    },
+    "step3": {
+      "en": "Hear back",
+      "hi": "जवाब सुनिए",
+      "ta": "பதில் கேளுங்க",
+      "bn": "উত্তর শুনুন"
+    },
+    "yes": {
+      "en": "Yes",
+      "hi": "हाँ",
+      "ta": "ஆம்",
+      "bn": "হ্যাঁ"
+    },
+    "no": {
+      "en": "No",
+      "hi": "नहीं",
+      "ta": "இல்லை",
+      "bn": "না"
+    },
+    "myComplaints": {
+      "en": "My complaints",
+      "hi": "मेरी शिकायतें",
+      "ta": "என் புகார்கள்",
+      "bn": "আমার অভিযোগ"
+    },
+    "noComplaints": {
+      "en": "No complaints yet.",
+      "hi": "अभी कोई शिकायत नहीं।",
+      "ta": "இன்னும் புகார்கள் எதுவும் இல்லை.",
+      "bn": "এখনও কোনো অভিযোগ নেই।"
+    },
+    "phone": {
+      "en": "Phone number",
+      "hi": "फ़ोन नंबर",
+      "ta": "மொபைல் எண்",
+      "bn": "ফোন নম্বর"
+    },
+    "city": {
+      "en": "City",
+      "hi": "शहर",
+      "ta": "நகரம்",
+      "bn": "শহর"
+    },
+    "typeInstead": {
+      "en": "Can't speak right now? Type instead",
+      "hi": "बोल नहीं सकते? टाइप कीजिए",
+      "ta": "பேச முடியவில்லையா? டைப் செய்யுங்கள்",
+      "bn": "বলতে পারছেন না? টাইপ করুন"
+    },
+    "send": {
+      "en": "Send",
+      "hi": "भेजें",
+      "ta": "அனுப்புங்கள்",
+      "bn": "পাঠান"
+    },
+    "newComplaint": {
+      "en": "Raise another",
+      "hi": "नई शिकायत",
+      "ta": "புதிய புகார்",
+      "bn": "নতুন অভিযোগ"
+    },
+    "listen": {
+      "en": "Listen",
+      "hi": "सुनिए",
+      "ta": "கேளுங்கள்",
+      "bn": "শুনুন"
+    },
+    "micBlocked": {
+      "en": "Microphone is blocked. Please allow microphone access, or type your problem below.",
+      "hi": "माइक बंद है। माइक को Allow कीजिए, या नीचे टाइप कीजिए।",
+      "ta": "மைக் அனுமதி இல்லை. மைக்கை அனுமதியுங்கள், அல்லது கீழே டைப் செய்யுங்கள்.",
+      "bn": "মাইক বন্ধ আছে। মাইকের অনুমতি দিন, অথবা নিচে টাইপ করুন।"
+    },
+    "noVoiceSupport": {
+      "en": "Voice input is not supported in this browser. Please use Chrome, or type your problem below.",
+      "hi": "इस ब्राउज़र में वॉइस नहीं चलता। Chrome खोलिए, या नीचे टाइप कीजिए।",
+      "ta": "இந்த பிரவுசரில் குரல் வசதி இல்லை. Chrome-இல் திறந்து பாருங்கள், அல்லது கீழே டைப் செய்யுங்கள்.",
+      "bn": "এই ব্রাউজারে ভয়েস চলে না। Chrome ব্যবহার করুন, অথবা নিচে লিখুন।"
+    },
+    "update_received": {
+      "en": "Complaint {id} has been received by the {dept}. {note}",
+      "hi": "शिकायत {id} {dept} तक पहुँच गई है। {note}",
+      "ta": "புகார் {id} பெறப்பட்டது. துறை: {dept}. {note}",
+      "bn": "অভিযোগ {id} {dept} পেয়েছে। {note}"
+    },
+    "update_in_progress": {
+      "en": "Update on complaint {id}: work has started. {note}",
+      "hi": "शिकायत {id}: काम शुरू हो गया है। {note}",
+      "ta": "புகார் {id}: பணி தொடங்கப்பட்டது. {note}",
+      "bn": "অভিযোগ {id}: কাজ শুরু হয়েছে। {note}"
+    },
+    "update_resolved": {
+      "en": "Good news. Complaint {id} has been resolved. {note}",
+      "hi": "अच्छी खबर! शिकायत {id} का समाधान हो गया है। {note}",
+      "ta": "நல்ல செய்தி! புகார் {id} சரிசெய்யப்பட்டது. {note}",
+      "bn": "সুখবর। অভিযোগ {id}-এর সমাধান হয়েছে। {note}"
+    },
+    "a11y": {
+      "en": "Easy mode",
+      "hi": "आसान मोड",
+      "ta": "எளிய முறை",
+      "bn": "সহজ মোড"
+    },
+    "largeText": {
+      "en": "Big letters",
+      "hi": "बड़े अक्षर",
+      "ta": "பெரிய எழுத்து",
+      "bn": "বড় লেখা"
+    },
+    "highContrast": {
+      "en": "Strong colours",
+      "hi": "गहरे रंग",
+      "ta": "அடர் நிறம்",
+      "bn": "গাঢ় রং"
+    },
+    "slowVoice": {
+      "en": "Slow voice",
+      "hi": "धीमी आवाज़",
+      "ta": "மெதுவான குரல்",
+      "bn": "ধীরে বলো"
+    },
+    "tapAnywhere": {
+      "en": "Tap anywhere to speak",
+      "hi": "कहीं भी दबाकर बोलिए",
+      "ta": "திரையில் எங்கு தொட்டாலும் பேசலாம்",
+      "bn": "যেকোনো জায়গায় চেপে বলুন"
+    },
+    "readAloud": {
+      "en": "Read the screen aloud",
+      "hi": "स्क्रीन पढ़कर सुनाओ",
+      "ta": "திரையை வாசித்துக் காட்டவும்",
+      "bn": "স্ক্রিন পড়ে শোনাও"
+    },
+    "welcome": {
+      "en": "Welcome to Raise. Tap the button and tell me your problem.",
+      "hi": "Raise में आपका स्वागत है। बटन दबाइए और अपनी समस्या बताइए।",
+      "ta": "Raise-க்கு வரவேற்கிறோம். பட்டன்-ஐ அழுத்தி உங்கள் பிரச்சனையைச் சொல்லுங்கள்.",
+      "bn": "Raise-এ স্বাগতম। বোতাম চেপে আপনার সমস্যাটা বলুন।"
+    },
+    "fCity": {
+      "en": "City",
+      "hi": "शहर",
+      "ta": "நகரம்",
+      "bn": "শহর"
+    },
+    "fArea": {
+      "en": "Area",
+      "hi": "इलाका",
+      "ta": "பகுதி",
+      "bn": "এলাকা"
+    },
+    "fWard": {
+      "en": "Ward",
+      "hi": "वार्ड",
+      "ta": "வார்டு",
+      "bn": "ওয়ার্ড"
+    },
+    "fIssue": {
+      "en": "Issue",
+      "hi": "समस्या",
+      "ta": "பிரச்சனை",
+      "bn": "সমস্যা"
+    },
+    "fPhoto": {
+      "en": "Photo",
+      "hi": "फ़ोटो",
+      "ta": "புகைப்படம்",
+      "bn": "ছবি"
+    },
+    "photoYes": {
+      "en": "Uploaded",
+      "hi": "अपलोड हो गई",
+      "ta": "பதிவேற்றப்பட்டது",
+      "bn": "আপলোড হয়েছে"
+    },
+    "photoNo": {
+      "en": "Not uploaded",
+      "hi": "अपलोड नहीं हुई",
+      "ta": "பதிவேற்றப்படவில்லை",
+      "bn": "আপলোড হয়নি"
+    },
+    "addPhoto": {
+      "en": "Add photo (optional)",
+      "hi": "फ़ोटो जोड़िए (चाहें तो)",
+      "ta": "புகைப்படம் சேர்க்கவும் (விருப்பம்)",
+      "bn": "ছবি যোগ করুন (চাইলে)"
+    },
+    "changePhoto": {
+      "en": "Change photo",
+      "hi": "फ़ोटो बदलिए",
+      "ta": "புகைப்படத்தை மாற்றுங்கள்",
+      "bn": "ছবি বদলান"
+    },
+    "removePhoto": {
+      "en": "Remove",
+      "hi": "हटाइए",
+      "ta": "நீக்குங்கள்",
+      "bn": "সরান"
+    },
+    "photoAdded": {
+      "en": "Photo added.",
+      "hi": "फ़ोटो जुड़ गई।",
+      "ta": "புகைப்படம் சேர்க்கப்பட்டது.",
+      "bn": "ছবি যোগ হয়েছে।"
+    },
+    "addPhotoLater": {
+      "en": "Add photo",
+      "hi": "फ़ोटो जोड़ें",
+      "ta": "புகைப்படம் சேர்க்கவும்",
+      "bn": "ছবি দিন"
+    },
+    "confirmPrompt": {
+      "en": "Please check your screen and confirm your problem.",
+      "hi": "कृपया स्क्रीन देखिए और अपनी समस्या की पुष्टि कीजिए।",
+      "ta": "திரையைப் பார்த்து உங்கள் பிரச்சனையை உறுதி செய்யுங்கள்.",
+      "bn": "স্ক্রিনটা দেখে আপনার সমস্যাটা কনফার্ম করুন।"
+    },
+    "loginTitle": {
+      "ta": "உள்நுழையுங்கள்",
+      "hi": "लॉग इन कीजिए",
+      "bn": "লগ ইন করুন",
+      "en": "Sign in"
+    },
+    "loginSub": {
+      "ta": "புகார் பதிவு செய்ய உங்கள் அடையாளத்தை உறுதிப்படுத்துங்கள்.",
+      "hi": "शिकायत दर्ज करने के लिए अपनी पहचान की पुष्टि कीजिए।",
+      "bn": "অভিযোগ জানাতে আপনার পরিচয় নিশ্চিত করুন।",
+      "en": "Confirm who you are to register a complaint."
+    },
+    "digilocker": {
+      "ta": "DigiLocker மூலம் தொடருங்கள்",
+      "hi": "DigiLocker से जारी रखें",
+      "bn": "DigiLocker দিয়ে চালিয়ে যান",
+      "en": "Continue with DigiLocker"
+    },
+    "or": {
+      "ta": "அல்லது",
+      "hi": "या",
+      "bn": "অথবা",
+      "en": "or"
+    },
+    "aadhaar": {
+      "ta": "ஆதார் எண்",
+      "hi": "आधार नंबर",
+      "bn": "আধার নম্বর",
+      "en": "Aadhaar number"
+    },
+    "sendOtp": {
+      "ta": "OTP அனுப்புங்கள்",
+      "hi": "OTP भेजें",
+      "bn": "OTP পাঠান",
+      "en": "Send OTP"
+    },
+    "otpSent": {
+      "ta": "உங்கள் ஆதாருடன் இணைக்கப்பட்ட மொபைல் எண்ணுக்கு OTP அனுப்பப்பட்டது.",
+      "hi": "आपके आधार से जुड़े मोबाइल नंबर पर OTP भेजा गया है।",
+      "bn": "আপনার আধারের সঙ্গে যুক্ত মোবাইল নম্বরে OTP পাঠানো হয়েছে।",
+      "en": "OTP sent to the mobile number linked to your Aadhaar."
+    },
+    "otp": {
+      "ta": "OTP",
+      "hi": "OTP",
+      "bn": "OTP",
+      "en": "OTP"
+    },
+    "verify": {
+      "ta": "சரிபார்த்துத் தொடருங்கள்",
+      "hi": "सत्यापित करें और आगे बढ़ें",
+      "bn": "যাচাই করে এগিয়ে যান",
+      "en": "Verify and continue"
+    },
+    "badLogin": {
+      "ta": "ஆதார் எண் அல்லது OTP தவறு. மீண்டும் முயற்சி செய்யுங்கள்.",
+      "hi": "आधार नंबर या OTP गलत है। कृपया फिर से कोशिश कीजिए।",
+      "bn": "আধার নম্বর বা OTP ভুল। আবার চেষ্টা করুন।",
+      "en": "Wrong Aadhaar number or OTP. Please try again."
+    },
+    "signOut": {
+      "ta": "வெளியேறு",
+      "hi": "लॉग आउट",
+      "bn": "লগ আউট",
+      "en": "Sign out"
+    },
+    "hello": {
+      "ta": "வணக்கம், {name}",
+      "hi": "नमस्ते, {name}",
+      "bn": "নমস্কার, {name}",
+      "en": "Hello, {name}"
+    },
+    "demoHint": {
+      "en": "Demo: Aadhaar \"test\", OTP \"60\""
+    },
+    "getOtp": {
+      "ta": "OTP பெறுங்கள்",
+      "hi": "OTP पाएँ",
+      "bn": "OTP নিন",
+      "en": "Get OTP"
+    },
+    "cont": {
+      "ta": "தொடருங்கள்",
+      "hi": "आगे बढ़ें",
+      "bn": "এগিয়ে যান",
+      "en": "Continue"
+    },
+    "otpToast": {
+      "ta": "OTP அனுப்பப்பட்டது",
+      "hi": "OTP भेज दिया गया",
+      "bn": "OTP পাঠানো হয়েছে",
+      "en": "OTP sent"
+    },
+    "done": {
+      "ta": "முடிந்தது",
+      "hi": "हो गया",
+      "bn": "হয়ে গেছে",
+      "en": "Done"
+    },
+    "change": {
+      "ta": "மாற்று",
+      "hi": "बदलें",
+      "bn": "বদলান",
+      "en": "Change"
+    },
+    "filedTitle": {
+      "en": "Your complaint is registered",
+      "hi": "आपकी शिकायत दर्ज हो गई है",
+      "ta": "உங்கள் புகார் பதிவு செய்யப்பட்டது",
+      "bn": "আপনার অভিযোগ নথিভুক্ত হয়েছে"
+    },
+    "deptLabel": {
+      "en": "Department",
+      "hi": "विभाग",
+      "ta": "துறை",
+      "bn": "বিভাগ"
+    },
+    "numLabel": {
+      "en": "Complaint number",
+      "hi": "शिकायत नंबर",
+      "ta": "புகார் எண்",
+      "bn": "অভিযোগ নম্বর"
+    },
+    "stop": {
+      "en": "Stop",
+      "hi": "रोकें",
+      "ta": "நிறுத்துங்கள்",
+      "bn": "থামান"
+    }
+  };
+
+  function t(key, lang, vars) {
+    const entry = T[key];
+    let s = entry ? (entry[lang] || entry.en) : key;
+    if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(vars[k] == null ? '' : vars[k]);
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  const cat = (key, lang) => (CATEGORIES[key] || CATEGORIES.other)[lang] || CATEGORIES.other.en;
+  const dept = (key, lang) => (DEPARTMENTS[key] || DEPARTMENTS.other)[lang] || DEPARTMENTS.other.en;
+  const status = (key, lang) => (STATUS[key] || STATUS.received)[lang] || key;
+
+  // "RA-1042" -> "R A, 1 0 4 2" so text-to-speech reads it digit by digit.
+  const spellId = id => String(id).replace('-', '').replace(/^([A-Z]+)(\d+)$/, (_, a, d) => a.split('').join(' ') + ', ' + d.split('').join(' '));
+
+  // Which script is the text mostly written in?
+  function detectLang(text) {
+    const counts = { hi: 0, ta: 0, bn: 0, en: 0 };
+    for (const ch of text || '') {
+      const c = ch.codePointAt(0);
+      if (c >= 0x0900 && c <= 0x097f) counts.hi++;
+      else if (c >= 0x0b80 && c <= 0x0bff) counts.ta++;
+      else if (c >= 0x0980 && c <= 0x09ff) counts.bn++;
+      else if (/[a-z]/i.test(ch)) counts.en++;
+    }
+    const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    return best[1] > 0 ? best[0] : null;
+  }
+
+  const API = { LANGS, CATEGORIES, CATEGORY_ICONS, DEPARTMENTS, STATUS, T, t, cat, dept, status, spellId, detectLang };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.I18N = API;
+})(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raise · Official console</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📢</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="official">
+  <div class="tricolour"><i></i><i></i><i></i></div>
+  <div class="toast hidden" id="toast" role="status"></div>
+  <header class="topbar">
+    <div class="brand"><svg class="emblem" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#0b2a5b"/><path d="M10 17a16 16 0 0 0 0 14" stroke="#ff9933" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M38 17a16 16 0 0 1 0 14" stroke="#138808" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="19" y="11" width="10" height="17" rx="5" fill="#fff"/><path d="M15 24a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 33v5M19 38h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg><div><b>Raise</b><small>District Grievance Command Centre</small></div><span class="live"><i></i>LIVE</span></div>
+    <div class="controls">
+      <select id="city" aria-label="District"></select>
+      <select id="lang" aria-label="Brief language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+        <option value="bn">বাংলা</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="gate" id="gate">
+    <form class="gate-card" id="gateForm">
+      <h1>Official sign in</h1>
+      <p class="lede">District Grievance Command Centre</p>
+      <label class="field"><span>User ID</span><input id="gUser" value="test" autocomplete="username"></label>
+      <label class="field"><span>Password</span><input id="gPass" type="password" autocomplete="current-password"></label>
+      <button class="btn primary block" type="submit">Sign in</button>
+      <p class="error" id="gErr" role="alert"></p>
+      <p class="demo-hint">Demo · User ID <b>test</b> · Password <b>12345</b></p>
+    </form>
+  </div>
+
+  <main class="console">
+    <section class="brief card">
+      <div class="brief-head">
+        <div>
+          <h2>Today's Brief</h2>
+          <p class="muted">A 1–2 minute spoken summary of what citizens are saying.</p>
+        </div>
+        <button class="btn primary big" id="playBrief">▶ Play brief</button>
+      </div>
+      <p class="brief-text" id="briefText"></p>
+      <div class="ask">
+        <button class="mic small" id="askMic" aria-label="Ask by voice">
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg>
+        </button>
+        <form id="askForm">
+          <input id="askInput" placeholder='Ask by voice or type: "Which wards still have pending road complaints?"'>
+        </form>
+      </div>
+      <p class="answer" id="answer" aria-live="polite"></p>
+    </section>
+
+    <section class="stats" id="stats"></section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Issue clusters</h2>
+        <p class="muted">Similar complaints grouped by area. Last 24h vs the day before.</p>
+        <div id="clusters"></div>
+      </section>
+      <section class="card">
+        <h2>Ward map</h2>
+        <p class="muted">Open complaints per ward. Darker = more.</p>
+        <div class="wardmap" id="wardmap"></div>
+        <h2 class="mt">Callback requests</h2>
+        <div id="callbacks"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="list-head">
+        <h2>Complaints</h2>
+        <div class="filters" id="filters">
+          <button data-f="open" class="active">Open</button>
+          <button data-f="high">High urgency</button>
+          <button data-f="resolved">Resolved</button>
+          <button data-f="all">All</button>
+        </div>
+      </div>
+      <div id="complaints"></div>
+    </section>
+
+    <p class="engine" id="engine"></p>
+    <p class="footer-links"><a href="/">← Citizen app</a> · <a href="#" id="resetDemo">Reset demo data</a> · <a href="#" id="offSignOut">Sign out</a></p>
+  </main>
+
+  <script src="/i18n.js"></script>
+  <script src="/voice.js"></script>
+  <script src="/official.js"></script>
+</body>
+</html>

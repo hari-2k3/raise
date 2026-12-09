@@ -294,6 +294,14 @@ async function handleTwilio(req, res, url) {
 }
 
 const server = http.createServer(async (req, res) => {
+  // On Vercel every request is rewritten to /api/index?__p=<original path> (see vercel.json),
+  // because the function would otherwise see its own path instead of the one the browser asked for.
+  const first = new URL(req.url, 'http://localhost');
+  if (first.searchParams.has('__p')) {
+    const orig = first.searchParams.get('__p') || '/';
+    first.searchParams.delete('__p');
+    req.url = (orig.startsWith('/') ? orig : '/' + orig) + first.search;
+  }
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'POST' && url.pathname === '/api/call/twilio') {
     try { return await handleTwilio(req, res, url); } catch (err) { console.error('[call]', err.message); res.writeHead(500); return res.end('error'); }

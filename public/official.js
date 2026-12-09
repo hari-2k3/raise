@@ -127,6 +127,7 @@
   function filtered(list) {
     if (S.filter === 'open') return list.filter(c => c.status !== 'resolved');
     if (S.filter === 'high') return list.filter(c => c.urgency === 'high' && c.status !== 'resolved');
+    if (S.filter === 'unverified') return list.filter(c => c.verifyState && c.verifyState !== 'verified' && c.status !== 'resolved');
     if (S.filter === 'resolved') return list.filter(c => c.status === 'resolved');
     return list;
   }
@@ -144,6 +145,10 @@
             ${c.urgency === 'high' ? '<span class="pill hot">urgent</span>' : ''}
             ${c.duplicateOf ? `<span class="pill">same as ${esc(c.duplicateOf)}</span>` : ''}
             ${c.supporters ? `<span class="pill">+${c.supporters} more citizens</span>` : ''}
+            ${c.unverifiedSupporters ? `<span class="pill warn">+${c.unverifiedSupporters} unverified</span>` : ''}
+            ${c.verifyState === 'pending' ? `<span class="pill warn">⏳ unverified · KYC due ${esc(new Date(c.verifyBy).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>` : ''}
+            ${c.verifyState === 'expired' ? '<span class="pill warn">unverified · KYC window ended</span>' : ''}
+            ${c.source === 'call' ? '<span class="pill">📞 call</span>' : ''}
             ${c.confidence === 'low' ? '<span class="pill warn">check transcript</span>' : ''}
             ${c.photo ? '<span class="pill">📷 photo</span>' : ''}
           </div>

@@ -64,7 +64,7 @@ const routes = {
     tts: sarvam.enabled() ? 'sarvam' : 'browser',
     llm: llm.enabled() ? llm.MODEL : null,
     keys: { SARVAM_API_KEY: sarvam.enabled() ? 'set' : 'not set', LLM_API_KEY: llm.enabled() ? 'set' : 'not set' },
-    cities: Object.fromEntries(Object.entries(CITIES).map(([k, v]) => [k, { name: v.name, local: v.local, defaultLang: v.defaultLang, areas: v.areas.map(a => ({ name: a.name, ward: a.ward, local: a.local })) }]))
+    cities: Object.fromEntries(Object.entries(CITIES).map(([k, v]) => [k, { helpline: v.helpline, name: v.name, local: v.local, defaultLang: v.defaultLang, areas: v.areas.map(a => ({ name: a.name, ward: a.ward, local: a.local })) }]))
   }),
 
   // Raw audio in the body (audio/webm etc). Needs SARVAM_API_KEY; the browser falls back to built-in speech recognition otherwise.
@@ -146,11 +146,36 @@ const routes = {
     return { sent: true, to: 'XXXXXX0060' };
   },
   'POST /api/login': async req => {
-    const { method, aadhaar, otp } = await readJson(req);
-    if (method === 'digilocker') return { user: { id: 'citizen-demo', name: 'Demo Citizen', via: 'DigiLocker (demo)' } };
-    const a = String(aadhaar || '').replace(/\s/g, '').toLowerCase();
-    if (a === 'test' && ['000000', '60'].includes(String(otp || '').trim())) return { user: { id: 'citizen-demo', name: 'Demo Citizen', via: 'Aadhaar OTP (demo)' } };
-    return [401, { error: 'Wrong Aadhaar number or OTP' }];
+    const { method, aadhaar, otp, mobile } = await readJson(req);
+    let user = null;
+    if (method === 'digilocker') user = { id: 'citizen-demo', name: 'Demo Citizen', via: 'DigiLocker (demo)' };
+    else {
+      const a = String(aadhaar || '').replace(/\s/g, '').toLowerCase();
+      if (a === 'test' && ['000000', '60'].includes(String(otp || '').trim())) user = { id: 'citizen-demo', name: 'Demo Citizen', via: 'Aadhaar OTP (demo)' };
+    }
+    if (!user) return [401, { error: 'Wrong Aadhaar number or OTP' }];
+    // With a mobile number, this person becomes a KYC-verified citizen: their phone-call complaints are linked and prioritized.
+    // (With real Aadhaar OTP the mobile comes from the Aadhaar record itself, so nobody can claim someone else's number.)
+    const m = store.normPhone(mobile);
+    let upgraded = 0;
+    if (/^\d{10}$/.test(m)) {
+      user = Object.assign(user, { id: m, phone: m });
+      upgraded = store.registerCitizen({ phone: m, name: user.name, via: user.via });
+    }
+    return { user, upgraded };
+  },
+
+  // The link sent by SMS / WhatsApp carries a token that pre-fills the caller's number on the sign-in page.
+  'GET /api/verify/token': async (req, res, url) => {
+    const phone = store.phoneForToken(url.searchParams.get('t'));
+    return phone ? { phone } : [404, { error: 'Link expired' }];
+  },
+
+  // DEMO ONLY: shows the messages "sent" to a number (real SMS / WhatsApp needs a provider such as Twilio).
+  'GET /api/outbox': async (req, res, url) => {
+    const phone = url.searchParams.get('phone');
+    if (!phone) return [400, { error: 'phone required' }];
+    return { messages: store.messagesFor(phone) };
   },
 
   // DEMO official sign-in: user "test", password "12345".
@@ -162,11 +187,11 @@ const routes = {
 
   // In-browser "Call Raise" demo: same call flow as the phone line, but returns JSON.
   'POST /api/call/sim': async req => {
-    const { callId, digits, speech, end } = await readJson(req);
+    const { callId, digits, speech, end, from, to } = await readJson(req);
     const id = String(callId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     if (!id) return [400, { error: 'callId required' }];
     if (end) { call.endSession(id); return { ok: true }; }
-    const session = call.getSession(id, '+91 98765 43210');
+    const session = call.getSession(id, String(from || '+91 98765 43210').slice(0, 20), String(to || '').slice(0, 20));
     const out = await call.step(session, { digits, speech });
     if (out.hangup) call.endSession(id);
     return out;
@@ -180,7 +205,9 @@ const routes = {
 
   'GET /api/official/overview': async (req, res, url) => {
     const city = validCity(url.searchParams.get('city'));
-    const complaints = store.byCity(city).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const rank = c => (store.verifyState(c) === 'verified' ? 0 : 1); // unverified complaints sit below verified ones
+    const complaints = store.byCity(city).sort((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt))
+      .map(c => Object.assign({}, c, { verifyState: store.verifyState(c) }));
     return { city, stats: brief.stats(city), clusters: brief.clusters(city), complaints, callbacks: store.callbacksByCity(city), areas: CITIES[city].areas.map(a => ({ name: a.name, ward: a.ward })) };
   },
 
@@ -251,7 +278,7 @@ async function handleTwilio(req, res, url) {
     const expected = crypto.createHmac('sha1', token).update(data).digest('base64');
     if (expected !== req.headers['x-twilio-signature']) { res.writeHead(403); return res.end('Bad signature'); }
   }
-  const session = call.getSession(params.CallSid || 'unknown', params.From);
+  const session = call.getSession(params.CallSid || 'unknown', params.From, params.To);
   const out = await call.step(session, { digits: params.Digits, speech: params.SpeechResult });
   if (out.hangup) call.endSession(session.id);
   res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8', 'Cache-Control': 'no-store' });

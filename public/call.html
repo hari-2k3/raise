@@ -43,6 +43,13 @@
     .cbtn.send { background: rgba(255,255,255,.14); }
     .note { color: #9db8ec; font-size: .85rem; text-align: center; line-height: 1.4; }
     .hidden { display: none !important; }
+    .setup { background: rgba(255,255,255,.06); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+    .setup label { display: grid; gap: 3px; font-size: .78rem; color: #9db8ec; }
+    .setup select, .setup input { background: #101f3d; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .92rem; }
+    .inbox { display: grid; gap: 8px; }
+    .msg { background: #fff; color: #10203f; border-radius: 14px; padding: 10px 12px; font-size: .88rem; line-height: 1.4; }
+    .msg b { display: block; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: #5a6b8c; margin-bottom: 3px; }
+    .msg a { color: #1d56c9; word-break: break-all; }
   </style>
 </head>
 <body class="callpage">
@@ -56,6 +63,19 @@
       </div>
       <h1 translate="no">Raise helpline</h1>
       <div class="state" id="state">Demo of the phone line</div>
+    </section>
+
+    <section class="setup" id="setup">
+      <label>You dial this district's number
+        <select id="toSel"></select>
+      </label>
+      <label>You are calling from
+        <input id="fromIn" list="fromList" value="+91 98765 43210" inputmode="tel" aria-label="Caller phone number">
+        <datalist id="fromList">
+          <option value="+91 98765 43210">Signed up in the app (KYC done)</option>
+          <option value="+91 90000 11122">Never used the app</option>
+        </datalist>
+      </label>
     </section>
 
     <section class="log" id="log" aria-live="polite">
@@ -76,6 +96,7 @@
       <button class="cbtn call" id="callBtn" type="button">📞 Call</button>
       <button class="cbtn end hidden" id="endBtn" type="button">End call</button>
     </div>
+    <section class="inbox hidden" id="inbox" aria-label="Messages on the caller's phone"></section>
     <p class="note">This is a browser demo of the phone line. On a real number, the caller only talks and presses keys on any basic phone.</p>
   </main>
 
@@ -90,7 +111,21 @@
     // keypad
     $('pad').innerHTML = ['1','2','3','4','5','6','7','8','9','*','0','#'].map(k => `<button type="button" data-k="${k}">${k}${LABELS[k] ? `<small>${LABELS[k]}</small>` : '<small>&nbsp;</small>'}</button>`).join('');
 
-    fetch('/api/config').then(r => r.json()).then(c => Voice.init(c)).catch(() => {});
+    fetch('/api/config').then(r => r.json()).then(c => {
+      Voice.init(c);
+      $('toSel').innerHTML = Object.values(c.cities).map(v => `<option value="${v.helpline}">${v.name} · ${v.helpline}</option>`).join('');
+    }).catch(() => {});
+
+    const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    async function showInbox() {
+      try {
+        const r = await fetch('/api/outbox?phone=' + encodeURIComponent($('fromIn').value));
+        const j = await r.json();
+        const ms = (j.messages || []).slice(-2);
+        $('inbox').classList.toggle('hidden', !ms.length);
+        $('inbox').innerHTML = ms.map(m => `<div class="msg"><b>${m.channel === 'sms' ? '✉ SMS' : '💬 WhatsApp'} on ${esc($('fromIn').value)}</b>${esc(m.text.replace(m.link, ''))}<a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.link)}</a></div>`).join('');
+      } catch (_) {}
+    }
 
     function bubble(cls, text) {
       $('empty').classList.add('hidden');
@@ -104,11 +139,11 @@
       onCall = on;
       $('callBtn').classList.toggle('hidden', on); $('endBtn').classList.toggle('hidden', !on);
       $('avatar').classList.toggle('live', on);
-      if (!on) { $('pad').classList.remove('on'); $('speakRow').classList.add('hidden'); $('typeRow').classList.add('hidden'); clearInterval(timer); }
+      if (!on) { $('setup').classList.remove('hidden'); $('pad').classList.remove('on'); $('speakRow').classList.add('hidden'); $('typeRow').classList.add('hidden'); clearInterval(timer); }
     }
 
     async function api(body) {
-      const r = await fetch('/api/call/sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ callId }, body)) });
+      const r = await fetch('/api/call/sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ callId, from: $('fromIn').value, to: $('toSel').value }, body)) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Call failed');
       return j;
@@ -123,6 +158,7 @@
         try { await Voice.speak(s.text, s.lang); } catch (_) {}
       }
       if (myToken !== token) return;
+      if (out.messages && out.messages.length) showInbox();
       if (out.hangup) { bubble('sys', 'Call ended'); setState('Call ended · ' + fmt(secs)); ui(false); return; }
       $('pad').classList.toggle('on', out.listen === 'dtmf' || out.listen === 'both');
       const wantSpeech = out.listen === 'speech' || out.listen === 'both';
@@ -157,6 +193,7 @@
     $('callBtn').onclick = async () => {
       $('log').querySelectorAll('.bub').forEach(n => n.remove()); $('empty').classList.add('hidden'); secs = 0;
       callId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      $('inbox').classList.add('hidden'); $('setup').classList.add('hidden');
       ui(true); setState('Calling…'); timer = setInterval(() => { secs++; if (onCall && $('state').textContent.startsWith('Raise') === false) {} }, 1000);
       await send({}, null, null);
     };

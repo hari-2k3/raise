@@ -542,13 +542,16 @@
     S.user = user;
     store.set('raise.user', JSON.stringify(user));
     Voice.buzz([60, 40, 60]);
+    // Opened from the SMS / WhatsApp link: pre-fill the caller's number.
+    const vt = new URLSearchParams(location.search).get('v');
+    if (vt) fetch('/api/verify/token?t=' + encodeURIComponent(vt)).then(r => r.ok ? r.json() : null).then(j => { if (j && j.phone) $('mobileInput').value = j.phone; }).catch(() => {});
     showView();
   }
   function initLogin() {
     try { S.user = JSON.parse(store.get('raise.user') || 'null'); } catch (_) { S.user = null; }
     $('digiBtn').onclick = async () => {
       $('loginError').textContent = '';
-      try { signedIn((await api('/api/login', { method: 'digilocker' })).user); }
+      try { const r = await api('/api/login', { method: 'digilocker', mobile: $('mobileInput').value.trim() }); signedIn(r.user); if (r.upgraded) toast(t('verifiedToast')); }
       catch (err) { $('loginError').textContent = t('badLogin'); }
     };
     let otpSent = false;
@@ -565,8 +568,9 @@
           $('loginBtn').dataset.t = 'cont';
           toast(t('otpToast'));
         } else {
-          const r = await api('/api/login', { method: 'aadhaar', aadhaar: $('aadhaarInput').value.trim(), otp: $('otpInput').value.trim() });
+          const r = await api('/api/login', { method: 'aadhaar', aadhaar: $('aadhaarInput').value.trim(), otp: $('otpInput').value.trim(), mobile: $('mobileInput').value.trim() });
           signedIn(r.user);
+          if (r.upgraded) toast(t('verifiedToast'));
         }
       } catch (err) { $('loginError').textContent = t('badLogin'); }
     };

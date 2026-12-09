@@ -42,3 +42,25 @@ console.log('✔ "hello" is not treated as a complaint');
 
 console.log(`\n${pass}/${cases.length} language cases passed`);
 if (pass !== cases.length) process.exit(1);
+
+// ---- Phone-call flow (lib/call.js) ----
+(async () => {
+  process.env.DATA_DIR = require('os').tmpdir() + '/raise-smoke-' + process.pid; // never touch real data
+  require('../lib/store').load();
+  const call = require('../lib/call');
+  const s = call.getSession('smoke-1', '+910000000000');
+  const out = [];
+  out.push(await call.step(s, {}));                                              // menu
+  out.push(await call.step(s, { digits: '4' }));                                 // English -> speak
+  out.push(await call.step(s, { speech: 'Street light not working in Adyar' })); // read back
+  out.push(await call.step(s, { digits: '1' }));                                 // confirm -> filed
+  assert.strictEqual(out[0].listen, 'dtmf');
+  assert.strictEqual(out[1].listen, 'speech');
+  assert.strictEqual(out[2].listen, 'dtmf');
+  assert.ok(out[3].created && out[3].created[0].startsWith('RA-'), 'complaint should be filed from the call');
+  const bye = await call.step(s, {});
+  assert.strictEqual(bye.hangup, true);
+  const xml = call.toTwiML(out[0], '/api/call/twilio');
+  assert.ok(xml.includes('<Gather') && xml.includes('<Say'));
+  console.log('✔ phone-call flow: menu -> speak -> confirm -> filed ->', out[3].created[0]);
+})().catch(err => { console.log('✘ phone-call flow\n  ', err.message); process.exitCode = 1; });

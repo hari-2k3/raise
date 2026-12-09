@@ -78,6 +78,18 @@ If a paid service fails or goes down, Raise **automatically falls back** to the 
 | Mic blocked or unsupported browser | Explains and opens the type-instead box. |
 | Sarvam / LLM down or out of credits | Falls back to the browser voice and the rule engine automatically. |
 
+## 📞 Call Raise (phone line)
+
+People with basic phones can file a complaint by calling a number. No app, no data plan.
+
+**Flow:** pick language (1 Tamil, 2 Hindi, 3 Bengali, 4 English) -> say the problem and place -> Raise reads it back -> press 1 to confirm -> complaint number is read out -> press 1 for another. If Raise cannot understand after 3 tries, it records a callback request for the officials.
+
+- **Try it now, no number needed:** open `/call` (browser demo, same call flow). Chrome gives voice; typing works everywhere.
+- **Real phone number:** the server speaks Twilio-style webhooks. Buy/rent a number from a provider that supports it, then set the number's voice webhook (HTTP POST) to `https://YOUR-HOST/api/call/twilio`. Set `TWILIO_AUTH_TOKEN` and `PUBLIC_URL` to reject fake requests.
+- Complaints from calls show up in the official console like app complaints (source: call).
+
+**Honest limits:** a toll-free 1800 number needs telecom registration and business KYC (weeks, not hours). Tamil and Bengali call-voice names depend on the provider, and phone speech recognition for Tamil and Bengali is weaker than Sarvam AI; recording the call and sending it to Sarvam STT is the planned upgrade. Not tested on a live phone line yet.
+
 ## ♿ Easy mode (accessibility)
 Built for the people portals leave out, and it works for everyone.
 

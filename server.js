@@ -20,6 +20,8 @@ const sarvam = require('./lib/sarvam');
 const llm = require('./lib/llm');
 const I18N = require('./public/i18n.js');
 const { CITIES } = require('./lib/geo');
+const call = require('./lib/call');
+const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const PUBLIC = path.join(__dirname, 'public');
@@ -158,6 +160,18 @@ const routes = {
     return [401, { error: 'Wrong user ID or password' }];
   },
 
+  // In-browser "Call Raise" demo: same call flow as the phone line, but returns JSON.
+  'POST /api/call/sim': async req => {
+    const { callId, digits, speech, end } = await readJson(req);
+    const id = String(callId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    if (!id) return [400, { error: 'callId required' }];
+    if (end) { call.endSession(id); return { ok: true }; }
+    const session = call.getSession(id, '+91 98765 43210');
+    const out = await call.step(session, { digits, speech });
+    if (out.hangup) call.endSession(id);
+    return out;
+  },
+
   'POST /api/callback': async req => {
     const { phone, lang, city, transcript } = await readJson(req);
     const cb = store.addCallback({ phone: String(phone || 'guest').slice(0, 20), lang: validLang(lang), city: validCity(city), transcript: String(transcript || '').slice(0, 500) });
@@ -212,7 +226,7 @@ function servePhoto(res, pathname) {
 }
 
 function serveStatic(req, res, pathname) {
-  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname;
+  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname === '/call' ? '/call.html' : pathname;
   const full = path.normalize(path.join(PUBLIC, file));
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(full, (err, data) => {
@@ -225,8 +239,30 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+
+// Real phone line (Twilio-style webhook). Point your number's "A call comes in" webhook at POST /api/call/twilio.
+async function handleTwilio(req, res, url) {
+  const raw = (await readBody(req, 256 * 1024)).toString('utf8');
+  const params = Object.fromEntries(new URLSearchParams(raw));
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  if (token) {
+    const base = (process.env.PUBLIC_URL || '').replace(/\/$/, '') || ('https://' + req.headers.host);
+    const data = Object.keys(params).sort().reduce((acc, k) => acc + k + params[k], base + url.pathname);
+    const expected = crypto.createHmac('sha1', token).update(data).digest('base64');
+    if (expected !== req.headers['x-twilio-signature']) { res.writeHead(403); return res.end('Bad signature'); }
+  }
+  const session = call.getSession(params.CallSid || 'unknown', params.From);
+  const out = await call.step(session, { digits: params.Digits, speech: params.SpeechResult });
+  if (out.hangup) call.endSession(session.id);
+  res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(call.toTwiML(out, '/api/call/twilio'));
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'POST' && url.pathname === '/api/call/twilio') {
+    try { return await handleTwilio(req, res, url); } catch (err) { console.error('[call]', err.message); res.writeHead(500); return res.end('error'); }
+  }
   const handler = routes[req.method + ' ' + url.pathname];
   if (handler) {
     try {
@@ -244,10 +280,14 @@ const server = http.createServer(async (req, res) => {
   serveStatic(req, res, url.pathname);
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log(`Raise is running on http://localhost:${PORT}`);
   console.log(`  Citizen app:      http://localhost:${PORT}/`);
   console.log(`  Official console: http://localhost:${PORT}/official`);
   console.log(`  Voice: ${sarvam.enabled() ? 'Sarvam AI' : 'browser built-in (SARVAM_API_KEY not set)'}`);
+  console.log(`  Phone line: POST /api/call/twilio  |  Browser demo: /call`);
   console.log(`  Understanding: ${llm.enabled() ? 'LLM ' + llm.MODEL : 'rule engine (LLM_API_KEY not set)'}`);
 });
+
+// Vercel serverless entry: api/index.js re-exports this handler
+module.exports = (req, res) => server.emit('request', req, res);

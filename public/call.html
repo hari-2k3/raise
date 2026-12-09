@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1a33">
+  <title>Call Raise · Just say your problem</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='23' fill='%230b2a5b'/><rect x='19' y='11' width='10' height='17' rx='5' fill='white'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body.callpage { background: #0b1a33; color: #fff; min-height: 100vh; }
+    .callpage .tricolour { position: static; }
+    .cwrap { max-width: 440px; margin: 0 auto; padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 12px; }
+    .ctop { display: flex; align-items: center; justify-content: space-between; }
+    .ctop a { color: #9db8ec; font-weight: 600; }
+    .ctop b { font-size: 1.05rem; letter-spacing: -.01em; }
+    .who { text-align: center; padding: 6px 0 2px; }
+    .avatar { width: 68px; height: 68px; border-radius: 50%; background: #11306a; margin: 0 auto 10px; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(47,111,222,.18); }
+    .avatar.live { animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,199,89,.45); } 70% { box-shadow: 0 0 0 16px rgba(52,199,89,0); } 100% { box-shadow: 0 0 0 0 rgba(52,199,89,0); } }
+    .who h1 { margin: 0; font-size: 1.5rem; }
+    .state { color: #9db8ec; font-size: .95rem; min-height: 1.4em; margin-top: 2px; }
+    .log { background: rgba(255,255,255,.06); border-radius: 22px; padding: 14px; height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
+    .log .empty { margin: auto; color: #9db8ec; text-align: center; font-size: .95rem; padding: 0 16px; }
+    .bub { max-width: 86%; padding: 10px 13px; border-radius: 18px; font-size: 1rem; line-height: 1.4; }
+    .bub.raise { background: #1b3a73; align-self: flex-start; border-bottom-left-radius: 6px; }
+    .bub.me { background: #2f6fde; align-self: flex-end; border-bottom-right-radius: 6px; }
+    .bub.key { background: #34c759; color: #04210e; align-self: flex-end; font-weight: 700; border-bottom-right-radius: 6px; }
+    .bub.sys { align-self: center; background: transparent; color: #9db8ec; font-size: .85rem; }
+    .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; opacity: .45; pointer-events: none; transition: opacity .2s; }
+    .pad.on { opacity: 1; pointer-events: auto; }
+    .pad button { border: 0; border-radius: 18px; padding: 10px 0; font-size: 1.4rem; font-weight: 600; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+    .pad button:active { background: rgba(255,255,255,.22); }
+    .pad small { display: block; font-size: .6rem; color: #9db8ec; letter-spacing: .08em; font-weight: 600; }
+    .row { display: flex; gap: 10px; align-items: stretch; }
+    .row input { flex: 1; background: rgba(255,255,255,.1); color: #fff; box-shadow: none; }
+    .row input::placeholder { color: #9db8ec; }
+    .cbtn { border: 0; border-radius: 999px; font-weight: 700; font-size: 1.05rem; padding: 15px 22px; cursor: pointer; color: #fff; }
+    .cbtn.call { background: #34c759; color: #04210e; flex: 1; }
+    .cbtn.end { background: #ff3b30; flex: 1; }
+    .cbtn.mic { background: #2f6fde; }
+    .cbtn.mic.live { background: #ff9500; color: #2b1800; }
+    .cbtn.send { background: rgba(255,255,255,.14); }
+    .note { color: #9db8ec; font-size: .85rem; text-align: center; line-height: 1.4; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="callpage">
+  <div class="tricolour"></div>
+  <main class="cwrap">
+    <div class="ctop"><a href="/">← Raise app</a><b translate="no">Call Raise</b><span style="width:70px"></span></div>
+
+    <section class="who">
+      <div class="avatar" id="avatar">
+        <svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><path d="M10 17a16 16 0 0 0 0 14" stroke="#ff9933" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M38 17a16 16 0 0 1 0 14" stroke="#138808" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="19" y="11" width="10" height="17" rx="5" fill="#fff"/><path d="M15 24a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 33v5M19 38h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </div>
+      <h1 translate="no">Raise helpline</h1>
+      <div class="state" id="state">Demo of the phone line</div>
+    </section>
+
+    <section class="log" id="log" aria-live="polite">
+      <div class="empty" id="empty">Press Call. Raise will answer, ask your language, then listen to your problem. No app, no form, no login.</div>
+    </section>
+
+    <div class="pad" id="pad" aria-label="Keypad"></div>
+
+    <div class="row hidden" id="speakRow">
+      <button class="cbtn mic" id="micBtn" type="button">🎙 Speak</button>
+    </div>
+    <form class="row hidden" id="typeRow" autocomplete="off">
+      <input id="typed" placeholder="Or type what you would say" aria-label="Type what you would say">
+      <button class="cbtn send" type="submit">Send</button>
+    </form>
+
+    <div class="row">
+      <button class="cbtn call" id="callBtn" type="button">📞 Call</button>
+      <button class="cbtn end hidden" id="endBtn" type="button">End call</button>
+    </div>
+    <p class="note">This is a browser demo of the phone line. On a real number, the caller only talks and presses keys on any basic phone.</p>
+  </main>
+
+  <script src="/i18n.js"></script>
+  <script src="/voice.js"></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const LABELS = { '2': 'ABC', '3': 'DEF', '4': 'GHI', '5': 'JKL', '6': 'MNO', '7': 'PQRS', '8': 'TUV', '9': 'WXYZ' };
+    let callId = null, lang = 'en', onCall = false, timer = null, secs = 0, token = 0, listening = false;
+
+    // keypad
+    $('pad').innerHTML = ['1','2','3','4','5','6','7','8','9','*','0','#'].map(k => `<button type="button" data-k="${k}">${k}${LABELS[k] ? `<small>${LABELS[k]}</small>` : '<small>&nbsp;</small>'}</button>`).join('');
+
+    fetch('/api/config').then(r => r.json()).then(c => Voice.init(c)).catch(() => {});
+
+    function bubble(cls, text) {
+      $('empty').classList.add('hidden');
+      const d = document.createElement('div');
+      d.className = 'bub ' + cls; d.textContent = text;
+      $('log').appendChild(d); $('log').scrollTop = $('log').scrollHeight;
+    }
+    function setState(t) { $('state').textContent = t; }
+    function fmt(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+    function ui(on) {
+      onCall = on;
+      $('callBtn').classList.toggle('hidden', on); $('endBtn').classList.toggle('hidden', !on);
+      $('avatar').classList.toggle('live', on);
+      if (!on) { $('pad').classList.remove('on'); $('speakRow').classList.add('hidden'); $('typeRow').classList.add('hidden'); clearInterval(timer); }
+    }
+
+    async function api(body) {
+      const r = await fetch('/api/call/sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ callId }, body)) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Call failed');
+      return j;
+    }
+
+    async function handle(out, myToken) {
+      lang = out.lang || lang;
+      for (const s of out.say) {
+        if (myToken !== token) return;
+        bubble('raise', s.text);
+        setState('Raise is speaking…');
+        try { await Voice.speak(s.text, s.lang); } catch (_) {}
+      }
+      if (myToken !== token) return;
+      if (out.hangup) { bubble('sys', 'Call ended'); setState('Call ended · ' + fmt(secs)); ui(false); return; }
+      $('pad').classList.toggle('on', out.listen === 'dtmf' || out.listen === 'both');
+      const wantSpeech = out.listen === 'speech' || out.listen === 'both';
+      $('speakRow').classList.toggle('hidden', !wantSpeech);
+      $('typeRow').classList.toggle('hidden', !wantSpeech);
+      if (out.listen === 'dtmf') setState('Press a key on the keypad');
+      if (wantSpeech) await listenNow(myToken);
+    }
+
+    async function listenNow(myToken) {
+      if (!Voice.canListen()) { setState('Type what you would say'); $('typed').focus(); return; }
+      listening = true; $('micBtn').classList.add('live'); $('micBtn').textContent = '⏹ Done';
+      setState('Listening… speak now');
+      const r = await Voice.listen(lang, { maxMs: 30000, noSpeechMs: 9000, city: null });
+      listening = false; $('micBtn').classList.remove('live'); $('micBtn').textContent = '🎙 Speak';
+      if (myToken !== token || !onCall) return;
+      if (r && r.error === 'mic-blocked') { setState('Microphone blocked. Please type instead.'); $('typed').focus(); return; }
+      if (r && r.error === 'unsupported') { setState('Voice not supported here. Please type instead.'); $('typed').focus(); return; }
+      const said = (r && r.transcript) || '';
+      await send({ speech: said }, said ? 'me' : null, said);
+    }
+
+    async function send(payload, cls, text) {
+      const myToken = ++token;
+      Voice.hush && Voice.hush();
+      if (cls && text) bubble(cls, text);
+      setState('Raise is thinking…');
+      try { await handle(await api(payload), myToken); }
+      catch (e) { bubble('sys', e.message); setState('Something went wrong'); }
+    }
+
+    $('callBtn').onclick = async () => {
+      $('log').querySelectorAll('.bub').forEach(n => n.remove()); $('empty').classList.add('hidden'); secs = 0;
+      callId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      ui(true); setState('Calling…'); timer = setInterval(() => { secs++; if (onCall && $('state').textContent.startsWith('Raise') === false) {} }, 1000);
+      await send({}, null, null);
+    };
+    $('endBtn').onclick = async () => {
+      token++; Voice.hush && Voice.hush(); try { Voice.abort && Voice.abort(); } catch (_) {}
+      bubble('sys', 'You ended the call'); setState('Call ended · ' + fmt(secs)); ui(false);
+      try { await api({ end: true }); } catch (_) {}
+    };
+    $('pad').onclick = e => {
+      const b = e.target.closest('button'); if (!b || !onCall) return;
+      try { Voice.abort && Voice.abort(); } catch (_) {}
+      send({ digits: b.dataset.k }, 'key', 'Pressed ' + b.dataset.k);
+    };
+    $('micBtn').onclick = () => {
+      if (!onCall) return;
+      if (listening) { try { Voice.stop(); } catch (_) {} return; }
+      listenNow(token);
+    };
+    $('typeRow').onsubmit = e => {
+      e.preventDefault(); const v = $('typed').value.trim(); if (!v || !onCall) return;
+      $('typed').value = ''; try { Voice.abort && Voice.abort(); } catch (_) {}
+      send({ speech: v }, 'me', v);
+    };
+  })();
+  </script>
+</body>
+</html>

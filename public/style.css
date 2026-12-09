@@ -454,3 +454,14 @@ html.a11y-contrast .btn.soft { background: #1c1c1e !important; color: #ffd60a !i
 .btn.stop.hidden { display: none; }
 .stop-sq { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
 html.a11y-contrast .btn.stop { background: #ff453a !important; color: #000 !important; }
+
+/* Easy mode (high contrast): fix places that kept light backgrounds or dim text */
+html.a11y-contrast .done-rows { background: #1c1c1e !important; }
+html.a11y-contrast .done-rows dt { color: #e5e5e5 !important; }
+html.a11y-contrast .done-rows dd, html.a11y-contrast .done-rows .idchip { color: #fff !important; }
+html.a11y-contrast .done-title { color: #ffd60a !important; }
+html.a11y-contrast .done-note, html.a11y-contrast .hello, html.a11y-contrast .topbar span, html.a11y-contrast .typebox summary { color: #e5e5e5 !important; }
+html.a11y-contrast .link, html.a11y-contrast button.link { color: #ffd60a !important; }
+html.a11y-tapany.a11y-contrast .mic-card::after { color: #ffd60a !important; }
+html.a11y-contrast .mine-item * { color: inherit; }
+html.a11y-contrast .foot span { color: #e5e5e5 !important; }

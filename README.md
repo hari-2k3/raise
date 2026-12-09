@@ -145,5 +145,5 @@ Run the rule-engine checks with `npm test`.
 - They have **24 hours** to verify. Verifying in time upgrades their complaints automatically; after that they stay unverified.
 - The same issue already reported (same district, category and area) is merged and counted as an *unverified supporter*.
 - Officials see an "Unverified" tag with the KYC deadline and an "Unverified" filter.
-- Demo: The SMS is written to an outbox shown on `/call`; a real SMS provider plugs into `store.addMessage` (India needs a TRAI DLT-registered sender ID and template). Number `+91 98765 43210` is a pre-verified demo citizen; `+91 90000 11122` is not.
+- Demo: The SMS is written to an outbox shown on `/call`, and is really sent through Fast2SMS Quick SMS when `FAST2SMS_API_KEY` is set (real phone-line calls only; set `FAST2SMS_ALLOW_SIM=1` to test from the browser demo with your own number); a real SMS provider plugs into `store.addMessage` (India needs a TRAI DLT-registered sender ID and template). Number `+91 98765 43210` is a pre-verified demo citizen; `+91 90000 11122` is not.
 - People without a smartphone: the call and SMS work on any phone. Verification itself can be assisted at a CSC / panchayat office (plan, not built).

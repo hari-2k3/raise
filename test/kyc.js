@@ -53,3 +53,23 @@ const assert = require('assert');
   // Tamil end-of-call text exists
   const t = await run('+91 90000 55566', '1800 000 3301', 'বেহালায় রাস্তায় বড় গর্ত আছে'); console.log('  bn notice spoken:', /কেওয়াইসি/.test(t.spoken) || t.spoken.slice(0,80));
 })().catch(e => { console.error('✘', e.message); process.exit(1); });
+// ---- Fast2SMS wiring (fetch is mocked: no real SMS is sent in tests) ----
+(async () => {
+  const sms = require('../lib/sms');
+  const calls = [];
+  global.fetch = async (url, opt) => { calls.push({ url: String(url), auth: opt.headers.authorization }); return { ok: true, json: async () => ({ return: true, request_id: 'r1', message: ['Message sent successfully'] }) }; };
+  assert.strictEqual(sms.enabled(), false);
+  assert.strictEqual((await sms.send('9000011122', 'x')).skipped !== undefined, true);
+  process.env.FAST2SMS_API_KEY = 'KEY123';
+  assert.strictEqual((await sms.send('12345', 'x')).ok, false);
+  const ok = await sms.send('9000011122', 'hello');
+  assert(ok.ok && calls[0].auth === 'KEY123' && /route=q/.test(calls[0].url) && /numbers=9000011122/.test(calls[0].url));
+  // browser demo must NOT send; a live phone call must
+  const mk = async live => { const s = call.getSession('sms' + Math.random(), '+91 90000 77788', '1800 000 4401'); s.live = live; await call.step(s, {}); await call.step(s, { digits: '4' }); await call.step(s, { speech: 'Street light not working in Adyar' }); return call.step(s, { digits: '1' }); };
+  calls.length = 0; let o = await mk(false); await new Promise(r => setTimeout(r, 50));
+  assert.strictEqual(calls.length, 0); assert.strictEqual(o.messages[0].status, 'demo');
+  o = await mk(true); await new Promise(r => setTimeout(r, 50));
+  assert.strictEqual(calls.length, 1); assert.strictEqual(o.messages[0].status === 'sending' || o.messages[0].status === 'sent', true);
+  console.log('✔ Fast2SMS: real SMS only on live calls (mocked), demo calls never send');
+  delete process.env.FAST2SMS_API_KEY;
+})().catch(e => { console.error('✘', e.message); process.exit(1); });

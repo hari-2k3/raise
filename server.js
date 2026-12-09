@@ -175,7 +175,7 @@ const routes = {
   'GET /api/outbox': async (req, res, url) => {
     const phone = url.searchParams.get('phone');
     if (!phone) return [400, { error: 'phone required' }];
-    return { messages: store.messagesFor(phone) };
+    return { messages: store.messagesFor(phone), smsLive: require('./lib/sms').enabled() };
   },
 
   // DEMO official sign-in: user "test", password "12345".
@@ -279,6 +279,7 @@ async function handleTwilio(req, res, url) {
     if (expected !== req.headers['x-twilio-signature']) { res.writeHead(403); return res.end('Bad signature'); }
   }
   const session = call.getSession(params.CallSid || 'unknown', params.From, params.To);
+  session.live = true; // a real phone call: real SMS allowed
   const out = await call.step(session, { digits: params.Digits, speech: params.SpeechResult });
   if (out.hangup) call.endSession(session.id);
   res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8', 'Cache-Control': 'no-store' });

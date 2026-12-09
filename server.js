@@ -190,10 +190,12 @@ const routes = {
     const { callId, digits, speech, end, from, to } = await readJson(req);
     const id = String(callId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     if (!id) return [400, { error: 'callId required' }];
-    if (end) { call.endSession(id); return { ok: true }; }
+    if (end) { call.endSession(id); await call.persist(id); return { ok: true }; }
+    await call.hydrate(id);
     const session = call.getSession(id, String(from || '+91 98765 43210').slice(0, 20), String(to || '').slice(0, 20));
     const out = await call.step(session, { digits, speech });
     if (out.hangup) call.endSession(id);
+    await call.persist(id);
     return out;
   },
 
@@ -278,10 +280,15 @@ async function handleTwilio(req, res, url) {
     const expected = crypto.createHmac('sha1', token).update(data).digest('base64');
     if (expected !== req.headers['x-twilio-signature']) { res.writeHead(403); return res.end('Bad signature'); }
   }
-  const session = call.getSession(params.CallSid || 'unknown', params.From, params.To);
+  const sid = params.CallSid || 'unknown';
+  await store.sync();
+  await call.hydrate(sid);
+  const session = call.getSession(sid, params.From, params.To);
   session.live = true; // a real phone call: real SMS allowed
   const out = await call.step(session, { digits: params.Digits, speech: params.SpeechResult });
   if (out.hangup) call.endSession(session.id);
+  await call.persist(session.id);
+  await store.flush();
   res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(call.toTwiML(out, '/api/call/twilio'));
 }
@@ -294,6 +301,10 @@ const server = http.createServer(async (req, res) => {
   const handler = routes[req.method + ' ' + url.pathname];
   if (handler) {
     try {
+      // Shared storage: load the latest data first, and save it before the reply goes out.
+      await store.sync();
+      const realEnd = res.end.bind(res);
+      res.end = (...a) => { store.flush().then(() => realEnd(...a), () => realEnd(...a)); return res; };
       const out = await handler(req, res, url);
       if (Array.isArray(out)) send(res, out[0], out[1]);
       else send(res, 200, out);

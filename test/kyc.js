@@ -18,12 +18,12 @@ const assert = require('assert');
   assert.strictEqual(r.s.verified, false);
   assert(!/KYC|verif/i.test(r.heard), 'agent must not mention KYC before the complaint is saved');
   assert(/KYC/.test(r.spoken), 'unverified caller hears the notice at the end');
-  assert(r.o.messages.length === 2 && r.o.messages.map(m => m.channel).sort().join() === 'sms,whatsapp');
+  assert(r.o.messages.length === 1 && r.o.messages[0].channel === 'sms');
   const link = r.o.messages[0].link; assert(/\/\?v=/.test(link));
   let c = store.byPhone('9000011122')[0];
   assert.strictEqual(c.verified, false); assert.strictEqual(store.verifyState(c), 'pending');
   assert(Date.parse(c.verifyBy) - Date.now() > 23.9 * 3600e3);
-  console.log('✔ unverified caller: silent mid-call, notice + SMS/WhatsApp at end, complaint', c.id, 'saved as unverified (due', c.verifyBy.slice(0,16) + ')');
+  console.log('✔ unverified caller: silent mid-call, notice + SMS link at end, complaint', c.id, 'saved as unverified (due', c.verifyBy.slice(0,16) + ')');
   // 2. verified caller -> no notice, no messages, verified
   r = await run('+91 98765 43210', '1800 000 4401', 'Street light not working in Adyar');
   assert.strictEqual(r.s.verified, true); assert(!/KYC/.test(r.spoken)); assert(!r.o.messages.length);

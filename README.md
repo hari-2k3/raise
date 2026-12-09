@@ -141,9 +141,9 @@ Run the rule-engine checks with `npm test`.
 
 - Each district has its own dedicated number (`lib/geo.js`, placeholders for now). The number dialled decides the district.
 - While the caller talks, Raise silently checks whether their phone number belongs to a KYC-verified citizen (signed in with DigiLocker / Aadhaar OTP in the app). The agent never mentions it mid-call.
-- The complaint is always saved. Verified callers: normal priority. Unverified callers: saved as **unverified**, ranked below verified ones, and after filing they hear a short notice. A link is sent by WhatsApp and SMS (SMS so feature-phone users still get it).
+- The complaint is always saved. Verified callers: normal priority. Unverified callers: saved as **unverified**, ranked below verified ones, and after filing they hear a short notice. A link is sent by SMS, so any phone, including feature phones, can receive it.
 - They have **24 hours** to verify. Verifying in time upgrades their complaints automatically; after that they stay unverified.
 - The same issue already reported (same district, category and area) is merged and counted as an *unverified supporter*.
 - Officials see an "Unverified" tag with the KYC deadline and an "Unverified" filter.
-- Demo: WhatsApp/SMS are written to an outbox shown on `/call`; a real provider plugs into `store.addMessage`. Number `+91 98765 43210` is a pre-verified demo citizen; `+91 90000 11122` is not.
+- Demo: The SMS is written to an outbox shown on `/call`; a real SMS provider plugs into `store.addMessage` (India needs a TRAI DLT-registered sender ID and template). Number `+91 98765 43210` is a pre-verified demo citizen; `+91 90000 11122` is not.
 - People without a smartphone: the call and SMS work on any phone. Verification itself can be assisted at a CSC / panchayat office (plan, not built).

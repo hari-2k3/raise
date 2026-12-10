@@ -22,6 +22,7 @@ const I18N = require('./public/i18n.js');
 const { CITIES } = require('./lib/geo');
 const call = require('./lib/call');
 const notify = require('./lib/notify');
+const admin = require('./lib/admin');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -288,7 +289,36 @@ const routes = {
     return { callback: store.markCallbackDone(id) };
   },
 
-  'POST /api/reset': async () => {
+  // ---- private admin area (/Private-Area): owner only, password from ADMIN_PASSWORD ----
+  'POST /api/admin/login': async (req, res) => {
+    const { user, password } = await readJson(req);
+    const r = admin.login(user, password, admin.ipOf(req));
+    if (!r.ok) return [401, { error: r.error }];
+    res.setHeader('Set-Cookie', r.cookie);
+    return { ok: true };
+  },
+  'POST /api/admin/logout': async (req, res) => { res.setHeader('Set-Cookie', admin.logoutCookie); return { ok: true }; },
+  'GET /api/admin/overview': async req => {
+    if (!admin.isAdmin(req)) return [401, { error: 'Sign in first', setup: admin.enabled() }];
+    store.tick();
+    const cities = {};
+    for (const k of Object.keys(CITIES)) cities[k] = { name: CITIES[k].name, live: Boolean(CITIES[k].live), stats: brief.stats(k), pilot: store.pilot(k) };
+    const env = k => Boolean(process.env[k]);
+    return {
+      services: {
+        voice: env('SARVAM_API_KEY') ? 'Sarvam AI' : 'Browser voice (SARVAM_API_KEY not set)',
+        understanding: llm.enabled() ? 'LLM ' + llm.MODEL : 'Rule engine (LLM_API_KEY not set)',
+        sms: env('FAST2SMS_API_KEY') ? 'Fast2SMS connected' : 'Demo only (FAST2SMS_API_KEY not set)',
+        smsTestMode: process.env.FAST2SMS_ALLOW_SIM === '1',
+        storage: env('KV_REST_API_URL') ? 'Upstash Redis' : 'Local file (resets on serverless)',
+        phoneLine: env('TWILIO_AUTH_TOKEN') ? 'Twilio signature check on' : 'No phone provider connected'
+      },
+      cities,
+      messages: store.recentMessages(50)
+    };
+  },
+  'POST /api/admin/reset': async req => {
+    if (!admin.isAdmin(req)) return [401, { error: 'Sign in first' }];
     store.reset();
     return { ok: true };
   },
@@ -307,7 +337,7 @@ function servePhoto(res, pathname) {
 }
 
 function serveStatic(req, res, pathname) {
-  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname === '/call' ? '/call.html' : pathname === '/fix' ? '/fix.html' : pathname;
+  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname === '/call' ? '/call.html' : pathname === '/fix' ? '/fix.html' : /^\/private-area\/?$/i.test(pathname) ? '/private.html' : pathname;
   const full = path.normalize(path.join(PUBLIC, file));
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(full, (err, data) => {

@@ -172,3 +172,10 @@ Run the rule-engine checks with `npm test`.
   first-ever complaints (one optional tap after filing), right department first time, fixes confirmed / reopened.
   Sample data is left out.
 - Demo: `/fix?t=demo1002` opens the "is it fixed?" page for a sample complaint.
+
+## Private admin area (owner only)
+
+`/Private-Area`: service status (voice, SMS, storage), city numbers, the latest SMS messages, and "Reset demo data".
+Sign-in name is `ADMIN_USER` (default `Hari`); the password is the `ADMIN_PASSWORD` environment variable and is never
+stored in the code. Without `ADMIN_PASSWORD` the area stays locked. Five wrong tries lock it for 10 minutes.
+The old public `/api/reset` is gone.

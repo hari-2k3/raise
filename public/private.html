@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Raise · Private area</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line, #e5e5ea); font-size: .92rem; }
+    .kv:last-child { border: 0; }
+    .ok { color: #1e8e3e; } .bad { color: #c26f00; }
+    .msg { font-size: .85rem; padding: 8px 0; border-bottom: 1px solid var(--line, #e5e5ea); }
+    .msg small { color: var(--muted); }
+    form.login { max-width: 360px; margin: 60px auto; display: grid; gap: 10px; }
+    form.login input { font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid #d2d2d7; }
+    .err { color: #d70015; min-height: 1.2em; }
+  </style>
+</head>
+<body class="official">
+  <div class="tricolour"></div>
+  <header class="topbar"><div class="brand"><b>Raise</b>&nbsp;<span class="muted">Private area</span></div>
+    <button class="btn small hidden" id="out">Sign out</button></header>
+
+  <form class="login card hidden" id="login">
+    <h2>Private area</h2>
+    <input id="user" placeholder="Name" autocomplete="username">
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="err" id="err"></p>
+  </form>
+
+  <main class="wrap hidden" id="main">
+    <section class="card"><h2>Services</h2><div id="services"></div></section>
+    <section class="card"><h2>Cities</h2><div class="grid" id="cities"></div></section>
+    <section class="card"><h2>Latest messages (SMS / demo outbox)</h2><div id="messages"></div></section>
+    <section class="card">
+      <h2>Demo data</h2>
+      <p class="muted">Clears every complaint and message and loads the sample data again. Use before a demo.</p>
+      <button class="btn" id="reset">Reset demo data</button> <span id="resetMsg" class="muted"></span>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const show = (id, on) => $(id).classList.toggle('hidden', !on);
+    async function load() {
+      const r = await fetch('/api/admin/overview', { credentials: 'same-origin' });
+      if (r.status === 401) {
+        const j = await r.json().catch(() => ({}));
+        show('main', false); show('out', false); show('login', true);
+        if (j.setup === false) $('err').textContent = 'Admin is locked: set ADMIN_PASSWORD in Vercel first.';
+        return;
+      }
+      const d = await r.json();
+      show('login', false); show('main', true); show('out', true);
+      const sv = d.services;
+      const row = (k, v, good) => `<div class="kv"><span>${esc(k)}</span><b class="${good ? 'ok' : 'bad'}">${esc(v)}</b></div>`;
+      $('services').innerHTML =
+        row('Voice', sv.voice, sv.voice.startsWith('Sarvam')) +
+        row('Understanding', sv.understanding, sv.understanding.startsWith('LLM')) +
+        row('SMS', sv.sms, sv.sms.includes('connected')) +
+        row('SMS test mode (FAST2SMS_ALLOW_SIM)', sv.smsTestMode ? 'ON: demo calls can send paid SMS' : 'Off', !sv.smsTestMode) +
+        row('Storage', sv.storage, sv.storage.startsWith('Upstash')) +
+        row('Phone line', sv.phoneLine, sv.phoneLine.startsWith('Twilio'));
+      $('cities').innerHTML = Object.values(d.cities).map(c => `<div class="pcell">
+        <b>${esc(c.name)}</b><span>${c.live ? 'Live' : 'Coming soon'}</span>
+        <div class="kv"><span>Open</span><b>${c.stats.open}</b></div>
+        <div class="kv"><span>Past time limit</span><b>${c.stats.overdue}</b></div>
+        <div class="kv"><span>Real complaints (pilot)</span><b>${c.pilot.filed}</b></div>
+        <div class="kv"><span>Median time to file</span><b>${c.pilot.medianFileSec == null ? '—' : c.pilot.medianFileSec + ' s'}</b></div></div>`).join('');
+      $('messages').innerHTML = d.messages.length ? d.messages.map(m => `<div class="msg"><small>${esc(new Date(m.at).toLocaleString())} · ${esc(m.phone)} · ${esc(m.kind || m.channel)} · ${esc(m.status || '')}</small><br>${esc(m.text)}</div>`).join('') : '<p class="muted">No messages yet.</p>';
+    }
+    $('login').onsubmit = async e => {
+      e.preventDefault(); $('err').textContent = '';
+      const r = await fetch('/api/admin/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: $('user').value, password: $('pass').value }) });
+      if (!r.ok) { $('err').textContent = (await r.json().catch(() => ({}))).error || 'Could not sign in'; return; }
+      $('pass').value = ''; load();
+    };
+    $('out').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }); load(); };
+    $('reset').onclick = async () => {
+      const b = $('reset');
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Click again to confirm'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Reset demo data'; }, 4000); return; }
+      b.dataset.armed = ''; b.textContent = 'Reset demo data';
+      const r = await fetch('/api/admin/reset', { method: 'POST', credentials: 'same-origin' });
+      $('resetMsg').textContent = r.ok ? 'Done. Sample data loaded.' : 'Not allowed.';
+      load();
+    };
+    load();
+  })();
+  </script>
+</body>
+</html>

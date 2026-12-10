@@ -307,14 +307,6 @@
         if (S.data) renderComplaints(S.data.complaints);
       };
     });
-    $('resetDemo').onclick = async e => {
-      e.preventDefault();
-      const link = e.target;
-      if (link.dataset.armed !== '1') { link.dataset.armed = '1'; link.textContent = 'Click again to reset all data'; setTimeout(() => { link.dataset.armed = ''; link.textContent = 'Reset demo data'; }, 4000); return; }
-      await api('/api/reset', {});
-      link.dataset.armed = ''; link.textContent = 'Reset demo data';
-      S.firstLoad = true; S.seen.clear(); load();
-    };
     $('engine').textContent = S.config.llm
       ? `Brief & answers: LLM (${S.config.llm}) · Voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser'}`
       : `Demo mode — brief & answers: rule engine (LLM_API_KEY not set) · voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser built-in (SARVAM_API_KEY not set)'}`;

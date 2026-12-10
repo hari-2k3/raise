@@ -21,6 +21,7 @@ const llm = require('./lib/llm');
 const I18N = require('./public/i18n.js');
 const { CITIES } = require('./lib/geo');
 const call = require('./lib/call');
+const notify = require('./lib/notify');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -97,7 +98,7 @@ const routes = {
   },
 
   'POST /api/complaints': async req => {
-    const { phone, lang: rawLang, city: rawCity, transcript, issues, confidence, engine, photo: photoData } = await readJson(req, 8 * 1024 * 1024);
+    const { phone, lang: rawLang, city: rawCity, transcript, issues, confidence, engine, photo: photoData, fileMs } = await readJson(req, 8 * 1024 * 1024);
     const lang = validLang(rawLang);
     const city = validCity(rawCity);
     if (!Array.isArray(issues) || issues.length === 0) return [400, { error: 'issues required' }];
@@ -113,7 +114,8 @@ const routes = {
       clean.department = clean.category;
       const { complaint, duplicateOf } = store.addComplaint({
         phone: String(phone || 'guest').slice(0, 20), lang, city, issue: clean,
-        transcript: String(transcript || '').slice(0, 2000), confidence, source: 'app', engine, photo
+        transcript: String(transcript || '').slice(0, 2000), confidence, source: 'app', engine, photo,
+        fileMs: Number(fileMs) > 0 && Number(fileMs) < 3600000 ? Number(fileMs) : null
       });
       return { id: complaint.id, category: complaint.category, department: I18N.dept(complaint.category, lang), duplicateOf };
     });
@@ -128,8 +130,42 @@ const routes = {
   'GET /api/complaints': async (req, res, url) => {
     const phone = url.searchParams.get('phone');
     if (!phone) return [400, { error: 'phone required' }];
-    return { complaints: store.byPhone(phone) };
+    store.tick();
+    return { complaints: store.byPhone(phone).map(c => Object.assign({}, c, { fixToken: undefined })) };
   },
+
+  // The citizen answers "is it really fixed?" from their complaint list in the app.
+  'POST /api/complaints/answer': async req => {
+    const { id, phone, fixed } = await readJson(req);
+    const c = store.byPhone(String(phone || '')).find(x => x.id === String(id || ''));
+    if (!c) return [404, { error: 'not found' }];
+    const out = store.answerFix(c.id, Boolean(fixed));
+    if (!out) return [409, { error: 'not waiting for an answer' }];
+    return { ok: true, status: out.status, message: I18N.t(fixed ? 'fixThanksYes' : 'fixThanksNo', c.lang) };
+  },
+
+  // Pilot question after filing: "is this the first civic complaint you have ever filed?"
+  'POST /api/complaints/firsttime': async req => {
+    const { ids, phone, firstTime } = await readJson(req);
+    return { updated: store.setFirstTime(ids, String(phone || ''), Boolean(firstTime)) };
+  },
+
+  // The link in the "is it fixed?" SMS. The token is the only key: no sign-in needed, works on any phone browser.
+  'GET /api/fix': async (req, res, url) => {
+    store.tick();
+    const c = store.complaintForFixToken(url.searchParams.get('t'));
+    if (!c) return [404, { error: 'expired' }];
+    return { id: c.id, lang: c.lang, area: c.area, category: c.category, summary: c.summary, dept: store.deptOf(c) };
+  },
+  'POST /api/fix': async req => {
+    const { t, fixed } = await readJson(req);
+    const c = store.complaintForFixToken(t);
+    if (!c) return [404, { error: 'expired' }];
+    const out = store.answerFix(c.id, Boolean(fixed));
+    return { ok: true, status: out.status, message: I18N.t(fixed ? 'fixThanksYes' : 'fixThanksNo', c.lang) };
+  },
+
+  'GET /api/pilot': async (req, res, url) => store.pilot(validCity(url.searchParams.get('city'))),
 
   // Add a photo later (e.g. after a phone-call complaint, log in with the same number and add it).
   'POST /api/complaints/photo': async req => {
@@ -209,10 +245,15 @@ const routes = {
 
   'GET /api/official/overview': async (req, res, url) => {
     const city = validCity(url.searchParams.get('city'));
+    store.tick();
     const rank = c => (store.verifyState(c) === 'verified' ? 0 : 1); // unverified complaints sit below verified ones
     const complaints = store.byCity(city).sort((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt))
-      .map(c => Object.assign({}, c, { verifyState: store.verifyState(c) }));
-    return { city, stats: brief.stats(city), clusters: brief.clusters(city), complaints, callbacks: store.callbacksByCity(city), areas: CITIES[city].areas.map(a => ({ name: a.name, ward: a.ward })) };
+      .map(c => Object.assign({}, c, { verifyState: store.verifyState(c), overdue: store.isOverdue(c), fixToken: undefined }));
+    // The ward map shows the main localities (the full list of places is only used to understand speech).
+    const used = new Set(complaints.filter(c => c.status !== 'resolved').map(c => c.area));
+    const areas = CITIES[city].areas.filter(a => a.ward != null || used.has(a.name)).map(a => ({ name: a.name, ward: a.ward }));
+    return { city, stats: brief.stats(city), clusters: brief.clusters(city), complaints, callbacks: store.callbacksByCity(city), areas,
+      pilot: store.pilot(city), departments: Object.keys(I18N.DEPARTMENTS).map(k => ({ key: k, name: I18N.dept(k, 'en') })), sla: store.SLA_HOURS };
   },
 
   'GET /api/official/brief': async (req, res, url) => {
@@ -230,7 +271,16 @@ const routes = {
     if (!['received', 'in_progress', 'resolved'].includes(status)) return [400, { error: 'bad status' }];
     const c = store.updateStatus(id, status, String(note || '').slice(0, 200));
     if (!c) return [404, { error: 'not found' }];
-    return { complaint: c };
+    if (c.status === 'awaiting_citizen' && status === 'resolved') await notify.askIfFixed(c); // "is it really fixed?"
+    return { complaint: Object.assign({}, c, { fixToken: undefined }) };
+  },
+
+  // Wrong department? Hand it over in one tap: same complaint number, clock keeps running from the first call.
+  'POST /api/official/forward': async req => {
+    const { id, to, note } = await readJson(req);
+    const c = store.forward(String(id || ''), String(to || ''), String(note || '').slice(0, 200));
+    if (!c) return [400, { error: 'Could not forward' }];
+    return { complaint: Object.assign({}, c, { fixToken: undefined }) };
   },
 
   'POST /api/official/callback-done': async req => {
@@ -257,7 +307,7 @@ function servePhoto(res, pathname) {
 }
 
 function serveStatic(req, res, pathname) {
-  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname === '/call' ? '/call.html' : pathname;
+  let file = pathname === '/' ? '/index.html' : pathname === '/official' ? '/official.html' : pathname === '/call' ? '/call.html' : pathname === '/fix' ? '/fix.html' : pathname;
   const full = path.normalize(path.join(PUBLIC, file));
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(full, (err, data) => {

@@ -155,3 +155,20 @@ Run the rule-engine checks with `npm test`.
 - **Places:** about 158 Chennai localities with Tamil spellings (`lib/chennai_places.js`), taken from the Greater Chennai Corporation ward names and the Wikipedia neighbourhood list. Ward numbers are only recorded when the caller says one, because the corporation's ward-to-locality mapping is still being rechecked. Please have a Tamil speaker proof-read the Tamil names.
 - **Phone line:** the caller hears the welcome and then says the language (Tamil, English or Hindi for Chennai; no keypad). Silence repeats the menu once; an unclear answer asks once more; after that Raise carries on in Tamil.
 - **Natural voice:** set `SARVAM_API_KEY` on Vercel (Production + Preview). Without it every phone and browser falls back to the flat built-in browser voice.
+
+
+## The complaint loop (closes only when the citizen says it's fixed)
+
+- **Time limits and escalation.** Each department has a time limit, counted from the citizen's first call
+  (demo defaults in `lib/store.js`, `SLA_HOURS`). Past the limit, the complaint moves up a level:
+  ward officer → zonal officer → head of department. Forwarding never resets the clock.
+- **One-tap forward.** Wrong department? The official sends it on from the dashboard. Same complaint number,
+  history kept, the citizen is told and never has to file again.
+- **"Is it really fixed?"** When an official marks a complaint fixed, it is not closed. The citizen gets an SMS with a
+  link (`/fix?t=…`), sees the question in their app, or is asked on their next call. "Yes" closes it. "No" reopens it,
+  one level up, with a fresh time limit. No answer in 3 days: closed as "no reply".
+  Real SMS only for complaints from a real phone call (or `FAST2SMS_ALLOW_SIM=1` while testing).
+- **Pilot numbers** (dashboard + `GET /api/pilot`): complaints filed, median time to file, share by phone call,
+  first-ever complaints (one optional tap after filing), right department first time, fixes confirmed / reopened.
+  Sample data is left out.
+- Demo: `/fix?t=demo1002` opens the "is it fixed?" page for a sample complaint.

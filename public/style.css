@@ -234,13 +234,32 @@ select:focus, input:focus, textarea:focus { outline: none; box-shadow: inset 0 0
 .row-top { font-size: .95rem; }
 .quote { margin: 6px 0; font-size: 1.08rem; font-weight: 500; }
 .row-body small { color: var(--muted); }
-.row-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; width: 200px; flex: none; }
+.row-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; width: 220px; flex: none; }
 .row-actions .badge { align-self: flex-start; }
 .note { padding: 8px 10px; font-size: .82rem; border-radius: 10px; }
 .btn.hear { background: rgba(47, 111, 222, .1); color: var(--accent-2); }
 .pill { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--fill); margin-left: 4px; }
 .pill.hot { background: rgba(255, 59, 48, .12); color: var(--red); }
 .pill.warn { background: rgba(255, 149, 0, .14); color: #c26f00; }
+.pill.ok { background: rgba(52, 199, 89, .14); color: #1e8e3e; }
+.badge.s-awaiting_citizen { background: rgba(0, 122, 255, .12); color: #0a64c2; }
+.fwd { display: flex; gap: 6px; }
+.fwd select { flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line, #ddd); background: var(--surface); }
+.stats { grid-template-columns: repeat(6, 1fr); }
+.pilot { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 10px; }
+.pcell { background: var(--fill); border-radius: 16px; padding: 14px 16px; }
+.pcell b { display: block; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pcell span { color: var(--muted); font-size: .82rem; font-weight: 500; }
+.pilot .small { grid-column: 1 / -1; margin: 2px 0 0; font-size: .85rem; }
+@media (max-width: 1100px) { .stats, .pilot { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .stats, .pilot { grid-template-columns: repeat(2, 1fr); } }
+/* "Is it fixed?" in the citizen's list and on the SMS link page */
+.fixq { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(0, 122, 255, .08); }
+.fixq p { margin: 0 0 8px; font-weight: 600; }
+.fixq .yesno, .firsttime .yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fixq .yesno .btn, .firsttime .yesno .btn { font-size: .95rem; padding: 10px 8px; border-radius: 12px; white-space: normal; min-width: 0; line-height: 1.25; }
+.firsttime { margin-top: 14px; }
+.firsttime p { margin: 0 0 8px; font-weight: 600; }
 .flash { animation: flash 2.5s ease-out; }
 @keyframes flash { 0% { background: rgba(255, 214, 10, .25); } 100% { background: transparent; } }
 .toast { position: fixed; right: 22px; bottom: 26px; z-index: 20; width: 370px; max-width: calc(100vw - 44px); color: var(--ink);
@@ -465,3 +484,9 @@ html.a11y-contrast .link, html.a11y-contrast button.link { color: #ffd60a !impor
 html.a11y-tapany.a11y-contrast .mic-card::after { color: #ffd60a !important; }
 html.a11y-contrast .mine-item * { color: inherit; }
 html.a11y-contrast .foot span { color: #e5e5e5 !important; }
+
+.done-icon.reopen { background: #ff9500; }
+.done-icon.reopen::after { content: "↩"; }
+
+.mine-item { flex-wrap: wrap; }
+.mine-item > .fixq { flex: 0 0 100%; margin-top: 4px; }

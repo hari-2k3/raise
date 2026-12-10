@@ -153,6 +153,7 @@
     S.stage = 'idle';
     S.text = '';
     S.analysis = null;
+    S.flowStart = null; // pilot number: time from first tap to filed
     setPhoto(null);
     Voice.abort();
     Voice.hush();
@@ -168,6 +169,7 @@
     if (Voice.isListening()) { Voice.stop(); return; } // tap again to finish speaking
     if (S.stage === 'done' || S.stage === 'confirm' || S.stage === 'idle') resetFlow();
     const purpose = S.stage === 'location' ? 'location' : S.stage === 'change' ? 'change' : 'complaint';
+    if (!S.flowStart) S.flowStart = Date.now();
     await listenFor(purpose);
   }
 
@@ -391,7 +393,7 @@
       const res = await api('/api/complaints', {
         phone: phone(), lang: S.lang, city: S.city, transcript: S.text,
         issues: S.analysis.issues, confidence: S.analysis.confidence, engine: S.analysis.engine,
-        photo: S.photo || undefined
+        photo: S.photo || undefined, fileMs: S.flowStart ? Date.now() - S.flowStart : undefined
       });
       if (flow !== S.flow) return;
       micState('idle');
@@ -411,6 +413,20 @@
           <dt>${t('numLabel')}</dt><dd class="idchip">${c.id}</dd>
           <dt>${t('deptLabel')}</dt><dd>${c.department}</dd>
         </dl>`).join('');
+      // Pilot question (one tap, optional): is this their first civic complaint ever?
+      const ft = document.createElement('div');
+      ft.className = 'firsttime';
+      ft.innerHTML = `<p></p><div class="yesno"><button class="btn small" data-ft="0"></button><button class="btn small" data-ft="1"></button></div>`;
+      ft.querySelector('p').textContent = t('firstTimeQ');
+      ft.querySelector('[data-ft="1"]').textContent = t('yes');
+      ft.querySelector('[data-ft="0"]').textContent = t('no');
+      ft.querySelectorAll('[data-ft]').forEach(b => {
+        b.onclick = () => {
+          api('/api/complaints/firsttime', { ids: res.created.map(c => c.id), phone: phone(), firstTime: b.dataset.ft === '1' }).catch(() => {});
+          ft.innerHTML = `<p class="muted">${t('thanksShort')}</p>`;
+        };
+      });
+      $('doneIds').appendChild(ft);
       show('done', true);
       renderMine();
       Voice.buzz([80, 60, 80]);
@@ -487,6 +503,27 @@
       el.querySelector('.play').onclick = () => Voice.speak(last ? last.message : c.summary, c.lang);
       const ap = el.querySelector('.addphoto');
       if (ap) ap.onclick = () => addPhotoLater(c.id);
+      if (c.status === 'awaiting_citizen') {
+        // "Is it really fixed?" The complaint closes only when the citizen says yes.
+        const q = document.createElement('div');
+        q.className = 'fixq';
+        q.innerHTML = `<p></p><div class="yesno"><button class="btn no small"></button><button class="btn yes small"></button></div>`;
+        q.querySelector('p').textContent = t('fixQuestion');
+        q.querySelector('.yes').textContent = t('fixYes');
+        q.querySelector('.no').textContent = t('fixNo');
+        const send = async fixed => {
+          q.querySelectorAll('button').forEach(b => { b.disabled = true; });
+          try {
+            const r = await api('/api/complaints/answer', { id: c.id, phone: phone(), fixed });
+            toast(r.message);
+            Voice.speak(r.message, S.lang);
+          } catch (_) {}
+          renderMine();
+        };
+        q.querySelector('.yes').onclick = () => send(true);
+        q.querySelector('.no').onclick = () => send(false);
+        el.appendChild(q); // full width under the complaint
+      }
       box.appendChild(el);
     });
   }
@@ -634,6 +671,7 @@
       $('typed').value = '';
       const purpose = S.stage === 'location' ? 'location' : S.stage === 'change' ? 'change' : 'complaint';
       if (purpose === 'complaint') resetFlow();
+      if (!S.flowStart) S.flowStart = Date.now();
       processText(txt, purpose, null);
     };
     setInterval(renderMine, 15000); // pick up status changes made by officials

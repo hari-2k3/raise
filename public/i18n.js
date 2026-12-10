@@ -164,6 +164,12 @@
       "ta": "பணி நடக்கிறது",
       "bn": "কাজ চলছে"
     },
+    "awaiting_citizen": {
+      "en": "Waiting for your answer",
+      "hi": "आपके जवाब का इंतज़ार",
+      "ta": "உங்கள் பதிலுக்காகக் காத்திருக்கிறது",
+      "bn": "আপনার উত্তরের অপেক্ষা"
+    },
     "resolved": {
       "en": "Resolved",
       "hi": "समाधान हो गया",
@@ -171,6 +177,26 @@
       "bn": "সমাধান হয়েছে"
     }
   };
+
+  // Who a complaint sits with. It moves up one level when it runs past its time limit, or when the citizen says "not fixed".
+  const LEVELS = [
+    { en: 'Ward officer', hi: 'वार्ड अधिकारी', ta: 'வார்டு அலுவலர்', bn: 'ওয়ার্ড আধিকারিক' },
+    { en: 'Zonal officer', hi: 'ज़ोनल अधिकारी', ta: 'மண்டல அலுவலர்', bn: 'জোনাল আধিকারিক' },
+    { en: 'Head of department', hi: 'विभाग प्रमुख', ta: 'துறைத் தலைவர்', bn: 'বিভাগীয় প্রধান' }
+  ];
+  const level = (n, lang) => { const x = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, n || 0))]; return x[lang] || x.en; };
+
+  // Yes / no in any of our languages ("not fixed" and "சரியாகவில்லை" count as no).
+  const YES_WORDS = ['yes', 'yeah', 'yep', 'yup', 'correct', 'right', 'ok', 'okay', 'fixed', 'done', 'haan', 'han', 'ha', 'sahi', 'ji', 'theek', 'aama', 'aamaa', 'amam', 'sari', 'seri',
+    'हाँ', 'हां', 'हा', 'जी', 'सही', 'ठीक', 'ஆமா', 'ஆமாம்', 'ஆம்', 'சரி', 'ஓகே', 'சரியாகிவிட்டது', 'சரியாச்சு', 'হ্যাঁ', 'হ্যা', 'হাঁ', 'ঠিক', 'হুম'];
+  const NO_WORDS = ['no', 'not', 'nope', 'wrong', 'nahi', 'nahin', 'nai', 'galat', 'illa', 'illai', 'thappu',
+    'नहीं', 'नही', 'ना', 'गलत', 'ग़लत', 'இல்லை', 'இல்ல', 'தப்பு', 'வேண்டாம்', 'না', 'ভুল', 'নাহ', 'হয়নি'];
+  function yesNo(text) {
+    const tokens = String(text || '').toLowerCase().replace(/[.,!?।]/g, ' ').split(/\s+/).filter(Boolean);
+    if (tokens.some(w => NO_WORDS.includes(w) || /(வில்லை|இல்லை)$/.test(w))) return 'no';
+    if (tokens.some(w => YES_WORDS.includes(w))) return 'yes';
+    return null;
+  }
 
   const T = {
     "tagline": {
@@ -394,6 +420,102 @@
       "hi": "इस ब्राउज़र में वॉइस नहीं चलता। Chrome खोलिए, या नीचे टाइप कीजिए।",
       "ta": "இந்த பிரவுசரில் குரல் வசதி இல்லை. Chrome-இல் திறந்து பாருங்கள், அல்லது கீழே டைப் செய்யுங்கள்.",
       "bn": "এই ব্রাউজারে ভয়েস চলে না। Chrome ব্যবহার করুন, অথবা নিচে লিখুন।"
+    },
+    "update_awaiting_citizen": {
+      "en": "The {dept} says complaint {id} is fixed. Is it really fixed? Please tell us yes or no. {note}",
+      "hi": "{dept} के अनुसार शिकायत {id} ठीक हो गई है। क्या सच में ठीक हो गई? हाँ या नहीं बताइए। {note}",
+      "ta": "புகார் {id} சரிசெய்யப்பட்டதாக {dept} தெரிவித்துள்ளது. உண்மையில் சரியாகிவிட்டதா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள். {note}",
+      "bn": "{dept} জানিয়েছে অভিযোগ {id} ঠিক হয়েছে। সত্যিই কি ঠিক হয়েছে? হ্যাঁ বা না বলুন। {note}"
+    },
+    "update_confirmed": {
+      "en": "Thank you. Complaint {id} is closed because you confirmed it is fixed.",
+      "hi": "धन्यवाद। आपकी पुष्टि के बाद शिकायत {id} बंद कर दी गई है।",
+      "ta": "நன்றி. சரியாகிவிட்டது என்று நீங்கள் உறுதிப்படுத்தியதால் புகார் {id} முடிக்கப்பட்டது.",
+      "bn": "ধন্যবাদ। আপনি নিশ্চিত করায় অভিযোগ {id} বন্ধ করা হয়েছে।"
+    },
+    "update_reopened": {
+      "en": "You said it is not fixed. Complaint {id} is open again and has moved up to the {level}.",
+      "hi": "आपने बताया कि यह ठीक नहीं हुआ। शिकायत {id} फिर से खोली गई है और {level} को भेजी गई है।",
+      "ta": "சரியாகவில்லை என்று நீங்கள் சொன்னீர்கள். புகார் {id} மீண்டும் திறக்கப்பட்டு {level} அவர்களுக்கு அனுப்பப்பட்டது.",
+      "bn": "আপনি বলেছেন ঠিক হয়নি। অভিযোগ {id} আবার খোলা হয়েছে এবং {level}-এর কাছে পাঠানো হয়েছে।"
+    },
+    "update_forwarded": {
+      "en": "Complaint {id} has been passed to the {dept}. Same complaint number, no need to complain again.",
+      "hi": "शिकायत {id} अब {dept} को भेजी गई है। नंबर वही है, दोबारा शिकायत करने की ज़रूरत नहीं।",
+      "ta": "புகார் {id} இப்போது {dept} வசம் அனுப்பப்பட்டுள்ளது. அதே புகார் எண் தான்; மீண்டும் புகார் செய்ய வேண்டியதில்லை.",
+      "bn": "অভিযোগ {id} এখন {dept}-এর কাছে পাঠানো হয়েছে। নম্বর একই, আবার অভিযোগ করতে হবে না।"
+    },
+    "update_escalated": {
+      "en": "Complaint {id} was not fixed in time, so it has moved up to the {level}.",
+      "hi": "शिकायत {id} समय पर ठीक नहीं हुई, इसलिए {level} को भेजी गई है।",
+      "ta": "புகார் {id} குறித்த நேரத்தில் சரிசெய்யப்படாததால் {level} அவர்களுக்கு அனுப்பப்பட்டது.",
+      "bn": "অভিযোগ {id} সময়মতো ঠিক হয়নি, তাই {level}-এর কাছে পাঠানো হয়েছে।"
+    },
+    "update_noreply": {
+      "en": "Complaint {id} is closed. We did not hear back from you after it was marked fixed. If it is still a problem, just call again.",
+      "hi": "ठीक होने की सूचना के बाद आपका जवाब नहीं आया, इसलिए शिकायत {id} बंद कर दी गई है। समस्या बनी हो तो फिर से कॉल कीजिए।",
+      "ta": "சரிசெய்யப்பட்டதாகக் குறிக்கப்பட்ட பிறகு உங்களிடமிருந்து பதில் வரவில்லை; எனவே புகார் {id} முடிக்கப்பட்டது. பிரச்சனை இன்னும் இருந்தால், மீண்டும் அழையுங்கள்.",
+      "bn": "ঠিক হওয়ার পরে আপনার উত্তর পাওয়া যায়নি, তাই অভিযোগ {id} বন্ধ করা হয়েছে। সমস্যা থাকলে আবার ফোন করুন।"
+    },
+    "fixAsk": {
+      "en": "One thing first. The {dept} says your complaint {id} about {cat} in {area} is fixed. Is it really fixed? Say yes or no.",
+      "hi": "पहले एक बात। {dept} के अनुसार {area} में {cat} की आपकी शिकायत {id} ठीक हो गई है। क्या सच में ठीक हो गई? हाँ या नहीं कहिए।",
+      "ta": "முதலில் ஒரு கேள்வி. {area} பகுதியில் {cat} தொடர்பான உங்கள் புகார் {id} சரிசெய்யப்பட்டதாக {dept} தெரிவித்துள்ளது. உண்மையில் சரியாகிவிட்டதா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "bn": "প্রথমে একটা কথা। {dept} জানিয়েছে {area}-এ {cat} নিয়ে আপনার অভিযোগ {id} ঠিক হয়েছে। সত্যিই কি ঠিক হয়েছে? হ্যাঁ বা না বলুন।"
+    },
+    "fixSms": {
+      "en": "Raise: the {dept} says complaint {id} is fixed. Is it? Answer here: {link} or call Raise and say yes or no.",
+      "hi": "Raise: {dept} के अनुसार शिकायत {id} ठीक हो गई है। क्या सच में? जवाब दें: {link} या Raise पर कॉल करके हाँ/नहीं कहें।",
+      "ta": "Raise: புகார் {id} சரிசெய்யப்பட்டதாக {dept} தெரிவித்துள்ளது. உண்மையா? இங்கே பதில் சொல்லுங்கள்: {link} அல்லது Raise-ஐ அழைத்து ஆம்/இல்லை என்று சொல்லுங்கள்.",
+      "bn": "Raise: {dept} জানিয়েছে অভিযোগ {id} ঠিক হয়েছে। সত্যিই? উত্তর দিন: {link} অথবা Raise-এ ফোন করে হ্যাঁ/না বলুন।"
+    },
+    "fixQuestion": {
+      "en": "Is it really fixed?",
+      "hi": "क्या सच में ठीक हो गया?",
+      "ta": "உண்மையில் சரியாகிவிட்டதா?",
+      "bn": "সত্যিই কি ঠিক হয়েছে?"
+    },
+    "fixYes": {
+      "en": "Yes, it's fixed",
+      "hi": "हाँ, ठीक हो गया",
+      "ta": "ஆம், சரியாகிவிட்டது",
+      "bn": "হ্যাঁ, ঠিক হয়েছে"
+    },
+    "fixNo": {
+      "en": "No, not fixed",
+      "hi": "नहीं, ठीक नहीं हुआ",
+      "ta": "இல்லை, சரியாகவில்லை",
+      "bn": "না, ঠিক হয়নি"
+    },
+    "fixThanksYes": {
+      "en": "Thank you. The complaint is closed.",
+      "hi": "धन्यवाद। शिकायत बंद कर दी गई है।",
+      "ta": "நன்றி. புகார் முடிக்கப்பட்டது.",
+      "bn": "ধন্যবাদ। অভিযোগ বন্ধ করা হয়েছে।"
+    },
+    "fixThanksNo": {
+      "en": "Sorry about that. The complaint is open again and has gone to a senior officer.",
+      "hi": "माफ़ कीजिए। शिकायत फिर से खोली गई है और वरिष्ठ अधिकारी को भेजी गई है।",
+      "ta": "மன்னிக்கவும். புகார் மீண்டும் திறக்கப்பட்டு மூத்த அலுவலருக்கு அனுப்பப்பட்டது.",
+      "bn": "দুঃখিত। অভিযোগ আবার খোলা হয়েছে এবং ঊর্ধ্বতন আধিকারিকের কাছে পাঠানো হয়েছে।"
+    },
+    "fixLinkGone": {
+      "en": "This link has expired or the complaint is already closed.",
+      "hi": "यह लिंक पुराना हो गया है या शिकायत पहले ही बंद हो चुकी है।",
+      "ta": "இந்த இணைப்பு காலாவதியாகிவிட்டது அல்லது புகார் ஏற்கனவே முடிக்கப்பட்டது.",
+      "bn": "এই লিংকের মেয়াদ শেষ, অথবা অভিযোগ আগেই বন্ধ হয়েছে।"
+    },
+    "firstTimeQ": {
+      "en": "Is this the first time you have ever filed a civic complaint?",
+      "hi": "क्या यह आपकी पहली नागरिक शिकायत है?",
+      "ta": "நீங்கள் செய்யும் முதல் குடிமைப் புகார் இதுவா?",
+      "bn": "এটাই কি আপনার প্রথম নাগরিক অভিযোগ?"
+    },
+    "thanksShort": {
+      "en": "Thank you.",
+      "hi": "धन्यवाद।",
+      "ta": "நன்றி.",
+      "bn": "ধন্যবাদ।"
     },
     "update_received": {
       "en": "Complaint {id} has been received by the {dept}. {note}",
@@ -743,7 +865,7 @@
     bn: 'ভাষা বাংলায় বদলানো হয়েছে।'
   };
 
-  const API = { languageCommand, LANG_CHANGED, LANGS, CATEGORIES, CATEGORY_ICONS, DEPARTMENTS, STATUS, T, t, cat, dept, status, spellId, detectLang };
+  const API = { LEVELS, level, yesNo, languageCommand, LANG_CHANGED, LANGS, CATEGORIES, CATEGORY_ICONS, DEPARTMENTS, STATUS, T, t, cat, dept, status, spellId, detectLang };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.I18N = API;
 })(typeof self !== 'undefined' ? self : this);

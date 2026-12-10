@@ -72,7 +72,9 @@
     const items = [
       ['Open complaints', s.open, ''],
       ['High urgency', s.high, 'hot'],
-      ['New in last 24h', s.last24, ''],
+      ['Past time limit', s.overdue, s.overdue ? 'hot' : ''],
+      ['Asked citizen: fixed?', s.awaiting, ''],
+      ['Reopened by citizen', s.reopened, s.reopened ? 'warn' : ''],
       ['Waiting for callback', s.callbacks, s.callbacks ? 'warn' : '']
     ];
     $('stats').innerHTML = items.map(([label, n, cls]) => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span></div>`).join('');
@@ -109,7 +111,7 @@
     $('wardmap').innerHTML = data.areas.map(a => {
       const n = counts[a.name] || 0;
       const heat = n / max;
-      return `<div class="ward" style="--heat:${heat.toFixed(2)}"><b>${n}</b><span>${esc(a.name)}</span><small>Ward ${a.ward}</small></div>`;
+      return `<div class="ward" style="--heat:${heat.toFixed(2)}"><b>${n}</b><span>${esc(a.name)}</span><small>${a.ward ? 'Ward ' + a.ward : '&nbsp;'}</small></div>`;
     }).join('');
   }
 
@@ -129,6 +131,8 @@
     if (S.filter === 'high') return list.filter(c => c.urgency === 'high' && c.status !== 'resolved');
     if (S.filter === 'unverified') return list.filter(c => c.verifyState && c.verifyState !== 'verified' && c.status !== 'resolved');
     if (S.filter === 'resolved') return list.filter(c => c.status === 'resolved');
+    if (S.filter === 'overdue') return list.filter(c => c.overdue);
+    if (S.filter === 'awaiting') return list.filter(c => c.status === 'awaiting_citizen' && !c.duplicateOf);
     return list;
   }
 
@@ -151,18 +155,28 @@
             ${c.source === 'call' ? '<span class="pill">📞 call</span>' : ''}
             ${c.confidence === 'low' ? '<span class="pill warn">check transcript</span>' : ''}
             ${c.photo ? '<span class="pill">📷 photo</span>' : ''}
+            ${!c.duplicateOf && c.level ? `<span class="pill warn">⬆ ${esc(I18N.level(c.level, 'en'))}</span>` : ''}
+            ${!c.duplicateOf && c.status !== 'resolved' && c.status !== 'awaiting_citizen' && c.dueAt ? dueLabel(c) : ''}
+            ${c.forwards ? `<span class="pill">↪ forwarded from ${esc(I18N.dept(c.forwardHistory[0].from, 'en'))}</span>` : ''}
+            ${c.reopens ? `<span class="pill hot">↩ citizen said not fixed${c.reopens > 1 ? ' ×' + c.reopens : ''}</span>` : ''}
+            ${c.closedBy === 'citizen' ? '<span class="pill ok">✔ citizen confirmed fix</span>' : ''}
+            ${c.closedBy === 'no_reply' ? '<span class="pill">closed · no reply in 3 days</span>' : ''}
           </div>
           <p class="quote">“${esc(c.transcript)}”</p>
           ${c.photo ? `<a href="${esc(c.photo)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(c.photo)}" alt="Photo from citizen"></a>` : ''}
-          <small class="muted">${esc(I18N.LANGS[c.lang] ? I18N.LANGS[c.lang].label : c.lang)} · ${ago(c.createdAt)} · ${esc(I18N.dept(c.category, 'en'))}</small>
+          <small class="muted">${esc(I18N.LANGS[c.lang] ? I18N.LANGS[c.lang].label : c.lang)} · ${ago(c.createdAt)} · ${esc(I18N.dept(c.department || c.category, 'en'))}${c.status === 'awaiting_citizen' && c.fixAskedAt ? ' · asked citizen ' + ago(c.fixAskedAt) : ''}</small>
         </div>
         <div class="row-actions">
           <button class="btn small hear" data-hear="${esc(c.id)}">🔊 Hear citizen</button>
-          <span class="badge s-${c.status}">${esc(I18N.status(c.status, 'en'))}</span>
-          ${c.status !== 'resolved' ? `
+          <span class="badge s-${c.status}">${c.status === 'awaiting_citizen' ? 'Asked citizen: fixed?' : esc(I18N.status(c.status, 'en'))}</span>
+          ${c.status !== 'resolved' && c.status !== 'awaiting_citizen' && !c.duplicateOf ? `
             <input class="note" data-note="${esc(c.id)}" placeholder="Note for citizen (optional)">
             ${c.status === 'received' ? `<button class="btn small" data-id="${esc(c.id)}" data-s="in_progress">Start work</button>` : ''}
-            <button class="btn small primary" data-id="${esc(c.id)}" data-s="resolved">Resolve</button>` : ''}
+            <button class="btn small primary" data-id="${esc(c.id)}" data-s="resolved" title="The citizen is asked to confirm before it closes">Mark fixed · ask citizen</button>
+            <div class="fwd">
+              <select data-fwd-to="${esc(c.id)}" aria-label="Forward to department">${deptOptions(c)}</select>
+              <button class="btn small" data-fwd="${esc(c.id)}">↪ Forward</button>
+            </div>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -170,6 +184,16 @@
       b.onclick = () => {
         const c = list.find(x => x.id === b.dataset.hear);
         if (c) Voice.speak(c.transcript, c.lang);
+      };
+    });
+    $('complaints').querySelectorAll('[data-fwd]').forEach(b => {
+      b.onclick = async () => {
+        const to = $('complaints').querySelector(`[data-fwd-to="${b.dataset.fwd}"]`).value;
+        if (!to) return;
+        const noteEl = $('complaints').querySelector(`[data-note="${b.dataset.fwd}"]`);
+        b.disabled = true;
+        try { await api('/api/official/forward', { id: b.dataset.fwd, to, note: noteEl ? noteEl.value.trim() : '' }); } catch (_) {}
+        load();
       };
     });
     $('complaints').querySelectorAll('[data-s]').forEach(b => {
@@ -180,6 +204,36 @@
         load();
       };
     });
+  }
+
+  function dueLabel(c) {
+    const ms = Date.parse(c.dueAt) - Date.now();
+    const h = Math.round(Math.abs(ms) / 3600000);
+    const t = h < 1 ? (ms < 0 ? 'just now' : 'under 1h') : h < 48 ? h + 'h' : Math.round(h / 24) + 'd';
+    return ms < 0 ? `<span class="pill hot">⏰ past time limit${h >= 1 ? ' by ' + t : ''}</span>` : `<span class="pill">⏱ due in ${t}</span>`;
+  }
+
+  function deptOptions(c) {
+    const cur = c.department || c.category;
+    return '<option value="">Send to…</option>' + (S.data ? S.data.departments : [])
+      .filter(d => d.key !== cur).map(d => `<option value="${esc(d.key)}">${esc(d.name)}</option>`).join('');
+  }
+
+  function renderPilot(p) {
+    if (!p) return;
+    const langs = Object.entries(p.languages || {}).sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${esc(I18N.LANGS[k] ? I18N.LANGS[k].label : k)} ${n}`).join(' · ') || '—';
+    const answered = p.firstTime.yes + p.firstTime.no;
+    const cells = [
+      ['Complaints filed', p.filed],
+      ['Median time to file', p.medianFileSec == null ? '—' : (p.medianFileSec < 90 ? p.medianFileSec + ' s' : Math.round(p.medianFileSec / 60) + ' min')],
+      ['By phone call', p.filed ? Math.round(100 * p.byCall / p.filed) + '%' : '—'],
+      ['First-ever complaint', answered ? Math.round(100 * p.firstTime.yes / answered) + '%' : '—'],
+      ['Right department first time', p.sortedFirstTime == null ? '—' : p.sortedFirstTime + '%'],
+      ['Fix confirmed / reopened', p.confirmedFixed + ' / ' + p.reopened]
+    ];
+    $('pilot').innerHTML = cells.map(([k, v]) => `<div class="pcell"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('') +
+      `<p class="muted small">Languages: ${langs}</p>`;
   }
 
   function toast(c) {
@@ -201,6 +255,7 @@
       renderWardMap(data);
       renderCallbacks(data.callbacks);
       renderComplaints(data.complaints);
+      renderPilot(data.pilot);
       if (!S.firstLoad) {
         const fresh = data.complaints.filter(c => !S.seen.has(c.id));
         if (fresh.length) toast(fresh[0]);

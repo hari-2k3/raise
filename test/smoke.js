@@ -58,7 +58,7 @@ if (pass !== cases.length) process.exit(1);
   out.push(await call.step(s, { digits: '1' }));                                 // confirm -> filed
   assert.strictEqual(out[0].listen, 'speech');
   assert.strictEqual(out[1].listen, 'speech');
-  assert.strictEqual(out[2].listen, 'dtmf');
+  assert.strictEqual(out[2].listen, 'both'); // yes/no by voice or keypad
   assert.ok(out[3].created && out[3].created[0].startsWith('RA-'), 'complaint should be filed from the call');
   const bye = await call.step(s, {});
   assert.strictEqual(bye.hangup, true);

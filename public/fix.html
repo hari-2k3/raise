@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f7">
+  <title>Raise · Is it fixed?</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='23' fill='%230b2a5b'/><rect x='19' y='11' width='10' height='17' rx='5' fill='white'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="citizen">
+  <div class="tricolour"></div>
+  <header class="topbar">
+    <div class="brand" translate="no">
+      <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#0b2a5b"/><path d="M10 17a16 16 0 0 0 0 14" stroke="#ff9933" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M38 17a16 16 0 0 1 0 14" stroke="#138808" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="19" y="11" width="10" height="17" rx="5" fill="#fff"/><path d="M15 24a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 33v5M19 38h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <b>Raise</b>
+    </div>
+  </header>
+
+  <main class="app" style="max-width:560px;margin:0 auto;padding:18px">
+    <section class="card" id="card">
+      <p class="muted" id="loading">…</p>
+      <div class="hidden" id="ask">
+        <p class="muted" translate="no" id="cid"></p>
+        <h2 id="summary" style="margin:4px 0 6px"></h2>
+        <p id="said"></p>
+        <p class="question" id="q"></p>
+        <div class="yesno">
+          <button class="btn no" id="no"></button>
+          <button class="btn yes" id="yes"></button>
+        </div>
+        <p style="text-align:center;margin-top:14px"><button class="btn small" id="hear">🔊</button> <button class="btn small" id="talk">🎙</button></p>
+      </div>
+      <div class="hidden" id="done">
+        <div class="done-icon" aria-hidden="true"></div>
+        <h2 class="done-title" id="doneText"></h2>
+      </div>
+    </section>
+  </main>
+
+  <script src="/i18n.js"></script>
+  <script src="/voice.js"></script>
+  <script>
+  (async () => {
+    const $ = id => document.getElementById(id);
+    const token = new URLSearchParams(location.search).get('t') || '';
+    let lang = 'ta';
+    const show = (id, on) => $(id).classList.toggle('hidden', !on);
+    try { Voice.init(await (await fetch('/api/config')).json()); } catch (_) {}
+
+    const r = await fetch('/api/fix?t=' + encodeURIComponent(token));
+    show('loading', false);
+    if (!r.ok) { show('done', true); $('doneText').textContent = I18N.t('fixLinkGone', lang); document.querySelector('.done-icon').style.background = '#8e8e93'; return; }
+    const c = await r.json();
+    lang = c.lang || 'ta';
+    document.documentElement.lang = lang;
+    const said = I18N.t('update_awaiting_citizen', lang, { id: c.id, dept: I18N.dept(c.dept, lang), note: '' });
+    $('cid').textContent = c.id;
+    $('summary').textContent = c.summary || I18N.cat(c.category, lang);
+    $('said').textContent = said;
+    $('q').textContent = I18N.t('fixQuestion', lang);
+    $('yes').textContent = I18N.t('fixYes', lang);
+    $('no').textContent = I18N.t('fixNo', lang);
+    show('ask', true);
+
+    async function answer(fixed) {
+      $('yes').disabled = $('no').disabled = true;
+      try {
+        const res = await fetch('/api/fix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token, fixed }) });
+        const j = await res.json();
+        show('ask', false); show('done', true);
+        $('doneText').textContent = res.ok ? j.message : I18N.t('fixLinkGone', lang);
+        if (!fixed) document.querySelector('.done-icon').classList.add('reopen');
+        if (res.ok) Voice.speak(j.message, lang);
+      } catch (_) { $('yes').disabled = $('no').disabled = false; }
+    }
+    $('yes').onclick = () => answer(true);
+    $('no').onclick = () => answer(false);
+    $('hear').onclick = () => Voice.speak(said, lang);
+    $('talk').onclick = async () => {
+      if (!Voice.canListen()) return;
+      $('talk').textContent = '…';
+      const heard = await Voice.listen(lang, { short: true, maxMs: 7000, noSpeechMs: 6000 });
+      $('talk').textContent = '🎙';
+      const yn = I18N.yesNo(heard.transcript);
+      if (yn) answer(yn === 'yes');
+    };
+  })();
+  </script>
+</body>
+</html>

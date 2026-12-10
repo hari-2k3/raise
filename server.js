@@ -396,6 +396,11 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/call/twilio') {
     try { return await handleTwilio(req, res, url); } catch (err) { console.error('[call]', err.message); res.writeHead(500); return res.end('error'); }
   }
+  // The phone agent's tools may be set up with their own names as the path (e.g. /check_pending).
+  const AGENT_ALIASES = { check_pending: 'pending', answer_fix: 'fix-answer', file_complaint: 'file', complaint_status: 'status' };
+  const last = url.pathname.replace(/\/+$/, '').split('/').pop();
+  if (req.method === 'POST' && AGENT_ALIASES[last]) url.pathname = '/api/agent/' + AGENT_ALIASES[last];
+  if (url.pathname.startsWith('/api/agent/')) console.log('[agent]', url.pathname);
   const handler = routes[req.method + ' ' + url.pathname];
   if (handler) {
     try {

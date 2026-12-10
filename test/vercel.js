@@ -11,7 +11,7 @@ const srv = http.createServer(handler).listen(0, async () => {
     r = await get('/api/index?__p=/call'); assert(r.s === 200 && /Raise helpline/.test(r.t), '/call page');
     r = await get('/api/index?__p=/'); assert(r.s === 200 && /<html/.test(r.t), 'home page');
     const p = await fetch(base + '/api/index?__p=/api/call/sim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ callId: 'v1', from: '+91 90000 11122', to: '1800 000 4401' }) });
-    assert(p.status === 200 && /Welcome to Raise/.test(await p.text()), 'POST call sim via rewrite');
+    assert(p.status === 200 && /Raise தளத்திற்கு/.test(await p.text()), 'POST call sim via rewrite');
     console.log('✔ Vercel rewrite: API, query string, pages and POST all route correctly');
   } catch (e) { console.error('✘', e.message); process.exitCode = 1; }
   srv.close();

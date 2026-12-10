@@ -8,7 +8,7 @@
 
   const S = {
     lang: store.get('raise.lang') || 'ta',
-    city: store.get('raise.city') || 'chennai',
+    city: 'chennai',
     phone: store.get('raise.phone') || '',
     stage: 'idle',      // idle | listening | thinking | location | confirm | change | done
     text: '',           // everything the citizen has said for the current complaint
@@ -135,11 +135,16 @@
     Object.entries(S.config.cities).forEach(([key, c]) => {
       const o = document.createElement('option');
       o.value = key;
-      o.textContent = c.name;
+      o.textContent = c.live ? c.name : c.name + ' · ' + (S.lang === 'ta' ? 'விரைவில்' : S.lang === 'hi' ? 'जल्द' : S.lang === 'bn' ? 'শীঘ্রই' : 'coming soon');
       if (key === S.city) o.selected = true;
       sel.appendChild(o);
     });
-    sel.onchange = () => { S.city = sel.value; store.set('raise.city', S.city); };
+    // Only Chennai is built out for now; picking another city shows a friendly message and stays on Chennai.
+    sel.onchange = () => {
+      const c = S.config.cities[sel.value];
+      if (c && !c.live) { toast(t('comingSoon', { city: c.name })); sel.value = S.city; return; }
+      S.city = sel.value; store.set('raise.city', S.city);
+    };
   }
 
   // ---------- Main flow ----------
@@ -227,7 +232,7 @@
     }
 
     S.analysis = Object.assign(a, { confidence: confidence != null && confidence < 0.6 ? 'low' : a.confidence });
-    if (a.city && a.city !== S.city) { S.city = a.city; $('city').value = a.city; }
+    if (a.city && a.city !== S.city && S.config.cities[a.city] && S.config.cities[a.city].live) { S.city = a.city; $('city').value = a.city; }
     showReadback(a);
     S.stage = 'confirm';
     // Confirmation is done on screen (simpler and more reliable than voice yes/no).

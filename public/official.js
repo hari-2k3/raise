@@ -6,7 +6,7 @@
     get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }
   };
-  const S = { city: store.get('raise.off.city') || 'chennai', lang: store.get('raise.off.lang') || 'en', filter: 'open', data: null, config: null, seen: new Set(), firstLoad: true };
+  const S = { city: 'chennai', lang: store.get('raise.off.lang') || 'en', filter: 'open', data: null, config: null, seen: new Set(), firstLoad: true };
 
   async function api(path, body) {
     const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
@@ -234,11 +234,11 @@
     const sel = $('city');
     Object.entries(S.config.cities).forEach(([k, c]) => {
       const o = document.createElement('option');
-      o.value = k; o.textContent = c.name + ' district';
+      o.value = k; o.textContent = c.name + (c.live ? ' district' : ' · coming soon');
       if (k === S.city) o.selected = true;
       sel.appendChild(o);
     });
-    sel.onchange = () => { S.city = sel.value; store.set('raise.off.city', S.city); S.firstLoad = true; S.seen.clear(); $('briefText').textContent = ''; $('answer').textContent = ''; load(); };
+    sel.onchange = () => { const c = S.config.cities[sel.value]; if (c && !c.live) { $('answer').textContent = c.name + ' is coming soon. Raise is live in Chennai for now.'; sel.value = S.city; return; } S.city = sel.value; store.set('raise.off.city', S.city); S.firstLoad = true; S.seen.clear(); $('briefText').textContent = ''; $('answer').textContent = ''; load(); };
     $('lang').value = S.lang;
     $('lang').onchange = () => { S.lang = $('lang').value; store.set('raise.off.lang', S.lang); };
     $('playBrief').onclick = playBrief;

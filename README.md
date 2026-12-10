@@ -147,3 +147,11 @@ Run the rule-engine checks with `npm test`.
 - Officials see an "Unverified" tag with the KYC deadline and an "Unverified" filter.
 - Demo: The SMS is written to an outbox shown on `/call`, and is really sent through Fast2SMS Quick SMS when `FAST2SMS_API_KEY` is set (real phone-line calls only; set `FAST2SMS_ALLOW_SIM=1` to test from the browser demo with your own number); a real SMS provider plugs into `store.addMessage` (India needs a TRAI DLT-registered sender ID and template). Number `+91 98765 43210` is a pre-verified demo citizen; `+91 90000 11122` is not.
 - People without a smartphone: the call and SMS work on any phone. Verification itself can be assisted at a CSC / panchayat office (plan, not built).
+
+
+## Chennai first (current build)
+
+- Raise is fully built for **Chennai**. Patna and Kolkata show as "coming soon" in the app, the officials' screen and on the phone line (a call to those numbers gets a short "launching soon" message).
+- **Places:** about 158 Chennai localities with Tamil spellings (`lib/chennai_places.js`), taken from the Greater Chennai Corporation ward names and the Wikipedia neighbourhood list. Ward numbers are only recorded when the caller says one, because the corporation's ward-to-locality mapping is still being rechecked. Please have a Tamil speaker proof-read the Tamil names.
+- **Phone line:** the caller hears the welcome and then says the language (Tamil, English or Hindi for Chennai; no keypad). Silence repeats the menu once; an unclear answer asks once more; after that Raise carries on in Tamil.
+- **Natural voice:** set `SARVAM_API_KEY` on Vercel (Production + Preview). Without it every phone and browser falls back to the flat built-in browser voice.

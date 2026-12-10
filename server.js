@@ -55,7 +55,8 @@ async function readJson(req, limit = 1024 * 1024) {
   return JSON.parse(buf.toString('utf8'));
 }
 
-const validCity = c => (CITIES[c] ? c : 'chennai');
+// Only live districts are served; anything else falls back to Chennai (the other districts open later).
+const validCity = c => (CITIES[c] && CITIES[c].live ? c : 'chennai');
 const validLang = l => (I18N.LANGS[l] ? l : 'en');
 
 const routes = {
@@ -64,7 +65,7 @@ const routes = {
     tts: sarvam.enabled() ? 'sarvam' : 'browser',
     llm: llm.enabled() ? llm.MODEL : null,
     keys: { SARVAM_API_KEY: sarvam.enabled() ? 'set' : 'not set', LLM_API_KEY: llm.enabled() ? 'set' : 'not set' },
-    cities: Object.fromEntries(Object.entries(CITIES).map(([k, v]) => [k, { helpline: v.helpline, name: v.name, local: v.local, defaultLang: v.defaultLang, areas: v.areas.map(a => ({ name: a.name, ward: a.ward, local: a.local })) }]))
+    cities: Object.fromEntries(Object.entries(CITIES).map(([k, v]) => [k, { live: Boolean(v.live), langs: v.langs, helpline: v.helpline, name: v.name, local: v.local, defaultLang: v.defaultLang, areas: v.areas.map(a => ({ name: a.name, ward: a.ward, local: a.local })) }]))
   }),
 
   // Raw audio in the body (audio/webm etc). Needs SARVAM_API_KEY; the browser falls back to built-in speech recognition otherwise.
@@ -73,7 +74,8 @@ const routes = {
     const audio = await readBody(req);
     if (audio.length < 1000) return { transcript: '', language: null };
     const city = CITIES[validCity(url.searchParams.get('city'))];
-    const keyterms = city.areas.flatMap(a => [a.name, ...Object.values(a.local || {})]);
+    // Sarvam takes at most 50 key terms: the busiest places come first in the list, each in English + the district's language.
+    const keyterms = city.areas.flatMap(a => [a.name, (a.local || {})[city.defaultLang]].filter(Boolean)).slice(0, 50);
     const out = await sarvam.speechToText(audio, req.headers['content-type'], validLang(url.searchParams.get('lang')), keyterms, url.searchParams.get('translate') === '1');
     return out;
   },

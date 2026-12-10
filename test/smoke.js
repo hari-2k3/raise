@@ -7,6 +7,8 @@ const cases = [
   { text: 'Hamare mohalle mein teen din se paani nahi aa raha, Kankarbagh', lang: 'hi', city: 'patna', cats: ['water'], area: 'Kankarbagh' },
   { text: 'कंकड़बाग में तीन दिन से पानी नहीं आ रहा है', lang: 'hi', city: 'patna', cats: ['water'], area: 'Kankarbagh', urgency: 'high' },
   { text: 'बोरिंग रोड पर बहुत बड़ा गड्ढा है', lang: 'hi', city: 'patna', cats: ['roads'], area: 'Boring Road' },
+  { text: 'கோயம்பேட்டில் குப்பை அள்ளவே இல்லை', lang: 'ta', city: 'chennai', cats: ['garbage'], area: 'Koyambedu' },
+  { text: 'Pothole on the main road in Porur', lang: 'en', city: 'chennai', cats: ['roads'], area: 'Porur' },
   { text: 'Street light not working in Adyar', lang: 'en', city: 'chennai', cats: ['streetlight'], area: 'Adyar' },
   { text: 'বেহালায় নর্দমা উপচে রাস্তায় জল জমে আছে', lang: 'bn', city: 'kolkata', cats: ['drainage'], area: 'Behala' },
   { text: 'Garbage not collected and street light broken in Velachery', lang: 'en', city: 'chennai', cats: ['garbage', 'streetlight'], area: 'Velachery' },
@@ -51,10 +53,10 @@ if (pass !== cases.length) process.exit(1);
   const s = call.getSession('smoke-1', '+910000000000');
   const out = [];
   out.push(await call.step(s, {}));                                              // menu
-  out.push(await call.step(s, { digits: '4' }));                                 // English -> speak
+  out.push(await call.step(s, { speech: 'English' }));                                 // English -> speak
   out.push(await call.step(s, { speech: 'Street light not working in Adyar' })); // read back
   out.push(await call.step(s, { digits: '1' }));                                 // confirm -> filed
-  assert.strictEqual(out[0].listen, 'dtmf');
+  assert.strictEqual(out[0].listen, 'speech');
   assert.strictEqual(out[1].listen, 'speech');
   assert.strictEqual(out[2].listen, 'dtmf');
   assert.ok(out[3].created && out[3].created[0].startsWith('RA-'), 'complaint should be filed from the call');

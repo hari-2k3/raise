@@ -27,7 +27,7 @@ function freshInstance() { // a brand-new function instance: empty /tmp, no memo
   await A.store.sync();
   await A.call.hydrate('c1');
   let s = A.call.getSession('c1', '+91 90000 11122', '1800 000 4401');
-  await A.call.step(s, {}); await A.call.step(s, { digits: '4' });
+  await A.call.step(s, {}); await A.call.step(s, { speech: 'English' });
   await A.call.persist('c1'); await A.store.flush();
 
   // Instance B (different machine) continues the SAME call

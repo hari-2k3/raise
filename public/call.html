@@ -106,14 +106,15 @@
   (() => {
     const $ = id => document.getElementById(id);
     const LABELS = { '2': 'ABC', '3': 'DEF', '4': 'GHI', '5': 'JKL', '6': 'MNO', '7': 'PQRS', '8': 'TUV', '9': 'WXYZ' };
-    let callId = null, lang = 'en', onCall = false, timer = null, secs = 0, token = 0, listening = false;
+    let silenceMs = 9000, callId = null, lang = 'en', onCall = false, timer = null, secs = 0, token = 0, listening = false;
 
     // keypad
     $('pad').innerHTML = ['1','2','3','4','5','6','7','8','9','*','0','#'].map(k => `<button type="button" data-k="${k}">${k}${LABELS[k] ? `<small>${LABELS[k]}</small>` : '<small>&nbsp;</small>'}</button>`).join('');
 
     fetch('/api/config').then(r => r.json()).then(c => {
       Voice.init(c);
-      $('toSel').innerHTML = Object.values(c.cities).map(v => `<option value="${v.helpline}">${v.name} · ${v.helpline}</option>`).join('');
+      $('toSel').innerHTML = Object.values(c.cities).map(v => `<option value="${v.helpline}"${v.live ? '' : ' disabled'}>${v.name} · ${v.live ? v.helpline : 'coming soon'}</option>`).join('');
+      $('toSel').selectedIndex = Object.values(c.cities).findIndex(v => v.live);
     }).catch(() => {});
 
     const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -159,6 +160,7 @@
       }
       if (myToken !== token) return;
       if (out.messages && out.messages.length) showInbox();
+      silenceMs = (out.silenceSec || 9) * 1000;
       if (out.hangup) { bubble('sys', 'Call ended'); setState('Call ended · ' + fmt(secs)); ui(false); return; }
       $('pad').classList.toggle('on', out.listen === 'dtmf' || out.listen === 'both');
       const wantSpeech = out.listen === 'speech' || out.listen === 'both';
@@ -172,7 +174,7 @@
       if (!Voice.canListen()) { setState('Type what you would say'); $('typed').focus(); return; }
       listening = true; $('micBtn').classList.add('live'); $('micBtn').textContent = '⏹ Done';
       setState('Listening… speak now');
-      const r = await Voice.listen(lang, { maxMs: 30000, noSpeechMs: 9000, city: null });
+      const r = await Voice.listen(lang, { maxMs: 30000, noSpeechMs: silenceMs, city: null });
       listening = false; $('micBtn').classList.remove('live'); $('micBtn').textContent = '🎙 Speak';
       if (myToken !== token || !onCall) return;
       if (r && r.error === 'mic-blocked') { setState('Microphone blocked. Please type instead.'); $('typed').focus(); return; }

@@ -196,6 +196,17 @@
     if (!text || r.error === 'no-speech') return fail('noSpeech', purpose);
     // Very low recognizer confidence on a very short phrase = probably noise. Ask again instead of guessing.
     if (typeof r.confidence === 'number' && r.confidence < 0.35 && text.split(/\s+/).length < 3) return fail('unclear', purpose);
+    // "Change the language to English" by voice: switch the whole screen and the voice at once.
+    const want = I18N.languageCommand(text);
+    if (want) {
+      setLang(want);
+      S.stage = purpose === 'location' ? 'location' : 'idle';
+      micState('idle'); setHeard('');
+      await say(I18N.LANG_CHANGED[want]);
+      if (purpose === 'location') { await say(t('askLocation')); return listenFor('location'); }
+      setStatus(t('tapToSpeak'));
+      return;
+    }
     // If they spoke in a different language than selected, quietly switch to it.
     const detected = I18N.detectLang(text);
     if (detected && detected !== 'en' && detected !== S.lang) setLang(detected);

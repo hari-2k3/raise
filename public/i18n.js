@@ -715,7 +715,35 @@
     return best[1] > 0 ? best[0] : null;
   }
 
-  const API = { LANGS, CATEGORIES, CATEGORY_ICONS, DEPARTMENTS, STATUS, T, t, cat, dept, status, spellId, detectLang };
+  // "Change language to English", "இங்கிலீஷுக்கு மாற்று", "हिंदी में बदलो" ... -> 'en' | 'ta' | 'hi' | 'bn' | null.
+  // Pure keyword matching (no AI call, no cost). Only short sentences count, so a real complaint is never mistaken for a command.
+  const LANG_WORDS = {
+    en: ['english', 'இங்கிலீஷ்', 'இங்கிலிஷ்', 'ஆங்கிலம்', 'ஆங்கிலத்தி', 'इंग्लिश', 'अंग्रेजी', 'अंग्रेज़ी', 'ইংরেজি', 'ইংলিশ'],
+    ta: ['tamil', 'தமிழ்', 'தமிழ', 'தமில்', 'तमिल', 'তামিল'],
+    hi: ['hindi', 'हिंदी', 'हिन्दी', 'ஹிந்தி', 'இந்தி', 'হিন্দি'],
+    bn: ['bengali', 'bangla', 'বাংলা', 'बांग्ला', 'பெங்காலி', 'வங்காள']
+  };
+  const SWITCH_SIGNS = ['change', 'switch', 'convert', 'set ', 'speak', 'talk', 'language', 'use ', 'make it', 'மாற்று', 'மாத்து', 'மாற்ற', 'மொழி', 'பேசு', 'பேச', 'बदल', 'भाषा', 'बोल', 'में चलाओ', 'বদল', 'পাল্ট', 'ভাষা', 'বল'];
+  function languageCommand(text) {
+    const t = String(text || '').toLowerCase().replace(/[.,!?।]/g, ' ').trim();
+    if (!t || t.split(/\s+/).length > 12) return null;
+    let best = null;
+    for (const [l, words] of Object.entries(LANG_WORDS)) for (const w of words) {
+      const i = t.indexOf(w.toLowerCase());
+      if (i >= 0 && (!best || i < best.i)) best = { l, i };
+    }
+    if (!best) return null;
+    const bare = t.split(/\s+/).length <= 2;           // just "English" / "தமிழ்"
+    return bare || SWITCH_SIGNS.some(x => t.includes(x)) ? best.l : null;
+  }
+  const LANG_CHANGED = {
+    en: 'Language changed to English.',
+    ta: 'மொழி தமிழுக்கு மாற்றப்பட்டது.',
+    hi: 'भाषा हिंदी में बदल दी गई है।',
+    bn: 'ভাষা বাংলায় বদলানো হয়েছে।'
+  };
+
+  const API = { languageCommand, LANG_CHANGED, LANGS, CATEGORIES, CATEGORY_ICONS, DEPARTMENTS, STATUS, T, t, cat, dept, status, spellId, detectLang };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.I18N = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -43,6 +43,13 @@ const assert = require('assert');
     assert.strictEqual(s.stage, 'menu'); assert.strictEqual(o.listen, 'speech');
     o = await call.step(s, { speech: 'umm' }); assert.strictEqual(s.stage, 'speak'); assert.strictEqual(s.lang, 'ta');
     console.log('✔ spoken language menu: Tamil/English/Hindi, silence repeats once, unclear asks once, then Tamil'); }
+  // 1d. "change the language to English" by voice, mid-call and in the app
+  { const I = require('../public/i18n.js');
+    for (const [t, want] of [['change the language to English', 'en'], ['Please switch to Hindi', 'hi'], ['மொழியை தமிழுக்கு மாற்று', 'ta'], ['भाषा हिंदी में बदलो', 'hi'], ['English', 'en']]) assert.strictEqual(I.languageCommand(t), want, t);
+    for (const t of ['Street light not working in Adyar', 'The English medium school road has a pothole near Adyar and nobody is fixing it for many days now', '']) assert.strictEqual(I.languageCommand(t), null, t);
+    const s = call.getSession('lc1', '+91 90000 11122', '1800 000 4401'); await call.step(s, {}); await call.step(s, { speech: 'தமிழ்' });
+    const o = await call.step(s, { speech: 'change language to English' }); assert.strictEqual(s.lang, 'en'); assert(/Language changed/.test(o.say[0].text));
+    console.log('✔ "change language to English" by voice (app + phone call), complaints are never mistaken for it'); }
   // 2. verified caller -> no notice, no messages, verified
   r = await run('+91 98765 43210', '1800 000 4401', 'Street light not working in Adyar');
   assert.strictEqual(r.s.verified, true); assert(!/KYC/.test(r.spoken)); assert(!r.o.messages.length);

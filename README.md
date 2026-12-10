@@ -179,3 +179,17 @@ Run the rule-engine checks with `npm test`.
 Sign-in name is `ADMIN_USER` (default `Hari`); the password is the `ADMIN_PASSWORD` environment variable and is never
 stored in the code. Without `ADMIN_PASSWORD` the area stays locked. Five wrong tries lock it for 10 minutes.
 The old public `/api/reset` is gone.
+
+## Real phone number (Sarvam Voice Agents)
+
+A Sarvam Voice Agent on a real number talks to the caller and calls these Raise endpoints as API tools
+(POST, JSON; pass the caller's number from the "User Identifier" call-context variable):
+
+- `/api/agent/pending` `{phone, language}` → `{has_pending, complaint_id, say}`: ask "is it fixed?" first if needed
+- `/api/agent/fix-answer` `{phone, language, complaint_id, fixed}` → `{say}`
+- `/api/agent/file` `{phone, language, problem, area}` → `{ok, complaint_ids, department, say}` or `{need: 'area'|'problem', say}`
+- `/api/agent/status` `{phone, language}` → `{say}`
+
+Optional: set `RAISE_AGENT_KEY` and send it as header `x-raise-key` from the agent tools.
+Understanding uses Sarvam's own model (`sarvam-105b`) through `SARVAM_API_KEY` when no `LLM_API_KEY` is set;
+clear complaints are still handled instantly by the rule engine.

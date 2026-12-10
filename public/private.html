@@ -66,7 +66,8 @@
         row('SMS', sv.sms, sv.sms.includes('connected')) +
         row('SMS test mode (FAST2SMS_ALLOW_SIM)', sv.smsTestMode ? 'ON: demo calls can send paid SMS' : 'Off', !sv.smsTestMode) +
         row('Storage', sv.storage, sv.storage.startsWith('Upstash')) +
-        row('Phone line', sv.phoneLine, sv.phoneLine.startsWith('Twilio'));
+        row('Phone line', sv.phoneLine, sv.phoneLine.includes('last call')) +
+        row('Phone agent key (RAISE_AGENT_KEY)', sv.agentKey ? 'Set' : 'Not set: agent endpoints are open', sv.agentKey);
       $('cities').innerHTML = Object.values(d.cities).map(c => `<div class="pcell">
         <b>${esc(c.name)}</b><span>${c.live ? 'Live' : 'Coming soon'}</span>
         <div class="kv"><span>Open</span><b>${c.stats.open}</b></div>

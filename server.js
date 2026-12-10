@@ -23,6 +23,7 @@ const { CITIES } = require('./lib/geo');
 const call = require('./lib/call');
 const notify = require('./lib/notify');
 const admin = require('./lib/admin');
+const agent = require('./lib/agent');
 const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -311,7 +312,8 @@ const routes = {
         sms: env('FAST2SMS_API_KEY') ? 'Fast2SMS connected' : 'Demo only (FAST2SMS_API_KEY not set)',
         smsTestMode: process.env.FAST2SMS_ALLOW_SIM === '1',
         storage: env('KV_REST_API_URL') ? 'Upstash Redis' : 'Local file (resets on serverless)',
-        phoneLine: env('TWILIO_AUTH_TOKEN') ? 'Twilio signature check on' : 'No phone provider connected'
+        phoneLine: store.lastAgentCall() ? 'Sarvam phone agent · last call ' + store.lastAgentCall() : 'Sarvam phone agent: waiting for the first call',
+        agentKey: env('RAISE_AGENT_KEY')
       },
       cities,
       messages: store.recentMessages(50)
@@ -322,6 +324,12 @@ const routes = {
     store.reset();
     return { ok: true };
   },
+
+  // ---- API tools for a hosted phone agent (Sarvam Voice Agents on a real number) ----
+  'POST /api/agent/file': async req => { if (!agent.authorized(req)) return [401, { error: 'bad key' }]; return agent.file(await readJson(req)); },
+  'POST /api/agent/pending': async req => { if (!agent.authorized(req)) return [401, { error: 'bad key' }]; return agent.pending(await readJson(req)); },
+  'POST /api/agent/fix-answer': async req => { if (!agent.authorized(req)) return [401, { error: 'bad key' }]; return agent.fixAnswer(await readJson(req)); },
+  'POST /api/agent/status': async req => { if (!agent.authorized(req)) return [401, { error: 'bad key' }]; return agent.status(await readJson(req)); },
 
   'GET /api/health': async () => ({ ok: true })
 };

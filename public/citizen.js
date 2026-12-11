@@ -480,7 +480,7 @@
   }
 
   // ---------- My complaints ----------
-  // ---------- Profile side pane ----------
+  // ---------- Profile ----------
   function initials(name) {
     return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   }
@@ -492,9 +492,9 @@
   function isVerified(user) { return Boolean(user && (user.phone || user.via)); }
   function renderProfile(complaints) {
     const u = S.user;
-    show('profileBtn', Boolean(u));
+    show('tabbar', Boolean(u));
+    show('notifBtn', Boolean(u));
     if (!u) return;
-    fillAvatar($('profileBtnAvatar'), u);
     fillAvatar($('pAvatar'), u);
     $('pName').textContent = u.name || '';
     const ok = isVerified(u);
@@ -508,19 +508,185 @@
       $('pResolved').textContent = n(['resolved']);
     }
   }
-  function initProfile() {
-    const setOpen = open => {
-      show('profilePane', open);
-      show('profileScrim', open);
-      document.body.classList.toggle('sheet-open', open);
-      $('profileBtn').setAttribute('aria-expanded', String(open));
-      if (open) renderMine();
+
+  // ---------- Views: Home · Cases · Profile (bottom bar) and Complaint details ----------
+  S.view = 'home';
+  S.complaints = [];
+  function go(view, opts) {
+    const prev = S.view;
+    S.view = view;
+    if (view !== 'detail') S.backTo = null; else if (!opts || !opts.keepBack) S.backTo = prev === 'detail' ? (S.backTo || 'cases') : prev;
+    ['home', 'cases', 'profile', 'detail'].forEach(v => show('v' + v[0].toUpperCase() + v.slice(1), v === view));
+    const tab = view === 'detail' ? (S.backTo === 'home' ? 'home' : 'cases') : view;
+    document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('active', b.dataset.view === tab));
+    window.scrollTo(0, 0);
+  }
+  function initViews() {
+    document.querySelectorAll('#tabbar button').forEach(b => { b.onclick = () => go(b.dataset.view); });
+    $('seeAll').onclick = () => go('cases');
+    $('detailBack').onclick = () => go(S.backTo || 'cases');
+    $('pVerify').onclick = () => $('signOut').onclick();
+    S.closeProfile = () => go('home');
+  }
+
+  const LOCALE = { en: 'en-IN', ta: 'ta-IN', hi: 'hi-IN', bn: 'bn-IN' };
+  function when(iso) {
+    if (!iso) return '';
+    const d = new Date(iso), now = new Date();
+    const time = d.toLocaleTimeString(LOCALE[S.lang] || 'en-IN', { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return (S.lang === 'ta' ? 'இன்று' : S.lang === 'hi' ? 'आज' : S.lang === 'bn' ? 'আজ' : 'Today') + ', ' + time;
+    return d.toLocaleDateString(LOCALE[S.lang] || 'en-IN', { day: 'numeric', month: 'short' }) + ', ' + time;
+  }
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  function deptName(c) { return I18N.dept(c.department || c.category, S.lang); }
+
+  // Compact box: issue on top, then status, then department · complaint number.
+  function caseCard(c) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'case-card';
+    el.innerHTML = `<span class="case-icon">${I18N.CATEGORY_ICONS[c.category] || '📢'}</span>
+      <span class="case-body"><b class="case-title"></b>
+        <span class="case-status cs-${esc(c.status)}"><i></i>${esc(I18N.status(c.status, S.lang))}</span>
+        <small class="case-meta"><span class="dept"></span> · <span translate="no">${esc(c.id)}</span></small></span>
+      <span class="chev" aria-hidden="true">›</span>`;
+    el.querySelector('.case-title').textContent = c.summary;
+    el.querySelector('.dept').textContent = deptName(c);
+    if (c.status === 'awaiting_citizen') el.classList.add('needs-answer');
+    el.onclick = () => openDetail(c.id);
+    return el;
+  }
+
+  function openDetail(id) {
+    S.detailId = id;
+    renderDetail();
+    go('detail');
+  }
+
+  // The complaint's journey: received → routed → in progress → citizen confirms.
+  function journey(c) {
+    const ups = c.updates || [];
+    const firstOf = st => (ups.find(u => u.status === st) || {}).at;
+    const kindAt = k => (ups.filter(u => u.kind === k).pop() || {}).at;
+    const st = c.status;
+    const started = ['in_progress', 'awaiting_citizen', 'resolved'].includes(st);
+    const steps = [];
+    steps.push({ state: 'done', title: t('jReceived'), sub: when(c.createdAt) });
+    const fwd = (c.forwardHistory || []).slice(-1)[0];
+    steps.push({ state: 'done', title: t('jRouted'), sub: fwd ? t('jForwarded', { dept: I18N.dept(fwd.to, S.lang) }) + ' · ' + when(fwd.at) : t('jRoutedSub') });
+    let progSub = started ? t('jProgressSub') + (firstOf('in_progress') ? ' · ' + when(firstOf('in_progress')) : '') : t('jProgressWait');
+    if ((c.level || 0) > 0) progSub += ' · ' + t('jEscalated', { level: I18N.level(c.level, S.lang) });
+    if (!['resolved', 'awaiting_citizen'].includes(st) && c.dueAt) progSub += ' · ' + t('jDue', { time: when(c.dueAt) });
+    steps.push({ state: st === 'in_progress' ? 'now' : (st === 'awaiting_citizen' || st === 'resolved') ? 'done' : 'now', title: t('jProgress'), sub: progSub });
+    if (st === 'received') steps[2].state = 'wait-now';
+    let cState = 'todo', cSub = t('jConfirmWait');
+    if (st === 'awaiting_citizen') { cState = 'now'; cSub = t('jConfirmAsk'); }
+    if (st === 'resolved') { cState = 'done'; cSub = (kindAt('update_noreply') ? t('jClosedNoReply') : t('jConfirmDone')) + ' · ' + when((ups[ups.length - 1] || {}).at); }
+    steps.push({ state: cState, title: t('jConfirm'), sub: cSub });
+    return steps;
+  }
+
+  function renderDetail() {
+    const c = S.complaints.find(x => x.id === S.detailId);
+    const box = $('detailBody');
+    if (!c) { box.innerHTML = `<p class="muted">${t('noComplaints')}</p>`; return; }
+    const last = (c.updates || [])[c.updates.length - 1];
+    box.innerHTML = `
+      <p class="d-id"><span>${t('complaintNo')}:</span> <b translate="no">${esc(c.id)}</b></p>
+      <h1 class="d-title"></h1>
+      <span class="pill cs-${esc(c.status)}">${esc(I18N.status(c.status, S.lang))}</span>
+      <div class="d-dept"><small>${t('respDept')}</small><b></b><span class="d-area">📍 <span></span>, ${esc(S.config && S.config.cities[c.city] ? (S.config.cities[c.city].local && S.config.cities[c.city].local[S.lang]) || S.config.cities[c.city].name : 'Chennai')}</span></div>
+      <div class="d-fix hidden"></div>
+      <h3 class="d-h">${t('journey')}</h3>
+      <ol class="timeline"></ol>
+      <div class="d-photo"></div>
+      <p class="d-last"></p>
+      <button class="btn dark block" id="dUpdate" type="button">🔊 ${t('getUpdate')}</button>`;
+    box.querySelector('.d-title').textContent = c.summary;
+    box.querySelector('.d-dept b').textContent = deptName(c);
+    box.querySelector('.d-area > span').textContent = areaLabel(c.area);
+    box.querySelector('.d-last').textContent = last ? last.message : '';
+    const ol = box.querySelector('.timeline');
+    journey(c).forEach(step => {
+      const li = document.createElement('li');
+      li.className = 'step st-' + ({ done: 'done', now: 'now', 'wait-now': 'wait', todo: 'todo' }[step.state] || 'todo');
+      li.innerHTML = '<span class="dot"></span><div><b></b><small></small></div>';
+      li.querySelector('b').textContent = step.title;
+      li.querySelector('small').textContent = step.sub;
+      ol.appendChild(li);
+    });
+    // "Is it really fixed?" right where the journey is waiting for the citizen.
+    if (c.status === 'awaiting_citizen') {
+      const q = box.querySelector('.d-fix');
+      q.classList.remove('hidden');
+      q.innerHTML = `<p></p><div class="yesno"><button class="btn no"></button><button class="btn yes"></button></div>`;
+      q.querySelector('p').textContent = t('fixQuestion');
+      q.querySelector('.yes').textContent = t('fixYes');
+      q.querySelector('.no').textContent = t('fixNo');
+      const send = async fixed => {
+        q.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        try {
+          const r = await api('/api/complaints/answer', { id: c.id, phone: phone(), fixed });
+          toast(r.message);
+          Voice.speak(r.message, S.lang);
+        } catch (_) {}
+        renderMine();
+      };
+      q.querySelector('.yes').onclick = () => send(true);
+      q.querySelector('.no').onclick = () => send(false);
+    }
+    const ph = box.querySelector('.d-photo');
+    if (c.photo) ph.innerHTML = `<img class="d-img" src="${esc(c.photo)}" alt="${t('photoLabel')}">`;
+    else { const b = document.createElement('button'); b.className = 'btn soft block'; b.type = 'button'; b.textContent = '📷 ' + t('addPhotoLater'); b.onclick = () => addPhotoLater(c.id); ph.appendChild(b); }
+    box.querySelector('#dUpdate').onclick = async () => {
+      await renderMine();
+      const fresh = S.complaints.find(x => x.id === c.id) || c;
+      const l = (fresh.updates || [])[fresh.updates.length - 1];
+      Voice.speak(l ? l.message : fresh.summary, fresh.lang || S.lang);
     };
-    S.closeProfile = () => setOpen(false);
-    $('profileBtn').onclick = () => setOpen(true);
-    $('profileClose').onclick = () => setOpen(false);
-    $('profileScrim').onclick = () => setOpen(false);
-    $('pVerify').onclick = () => { setOpen(false); $('signOut').onclick(); };
+  }
+  function areaLabel(areaName) {
+    try { return localArea(S.city || "chennai", areaName) || areaName; } catch (_) { return areaName; }
+  }
+
+  // ---------- Notifications (bell): every update on your complaints, newest first ----------
+  function allUpdates() {
+    const out = [];
+    S.complaints.forEach(c => (c.updates || []).forEach(u => out.push({ c, u })));
+    return out.sort((a, b) => String(b.u.at).localeCompare(String(a.u.at))).slice(0, 30);
+  }
+  function renderNotifBadge() {
+    const seen = store.get('raise.notifSeen') || '';
+    const unread = allUpdates().filter(x => String(x.u.at) > seen).length;
+    const bd = $('notifBadge');
+    bd.textContent = unread > 9 ? '9+' : String(unread);
+    bd.classList.toggle('hidden', !unread);
+  }
+  function initNotif() {
+    const setOpen = open => {
+      show('notifPanel', open); show('notifScrim', open);
+      document.body.classList.toggle('sheet-open', open);
+      if (!open) return;
+      const list = $('notifList');
+      const items = allUpdates();
+      list.innerHTML = items.length ? '' : `<p class="muted">${t('noNotif')}</p>`;
+      const seen = store.get('raise.notifSeen') || '';
+      items.forEach(({ c, u }) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'notif-item' + (String(u.at) > seen ? ' unread' : '');
+        b.innerHTML = `<span class="case-icon">${I18N.CATEGORY_ICONS[c.category] || '📢'}</span><span><b></b><small></small></span>`;
+        b.querySelector('b').textContent = u.message;
+        b.querySelector('small').textContent = c.id + ' · ' + when(u.at);
+        b.onclick = () => { setOpen(false); openDetail(c.id); };
+        list.appendChild(b);
+      });
+      if (items.length) store.set('raise.notifSeen', String(items[0].u.at));
+      renderNotifBadge();
+    };
+    $('notifBtn').onclick = () => setOpen(true);
+    $('notifDone').onclick = () => setOpen(false);
+    $('notifScrim').onclick = () => setOpen(false);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
   }
 
@@ -530,47 +696,19 @@
     if (!p) { box.innerHTML = `<p class="muted">${t('noComplaints')}</p>`; renderProfile([]); return; }
     let data;
     try { data = await api('/api/complaints?phone=' + encodeURIComponent(p)); } catch (_) { return; }
-    renderProfile(data.complaints);
-    if (!data.complaints.length) { box.innerHTML = `<p class="muted">${t('noComplaints')}</p>`; return; }
-    box.innerHTML = '';
-    data.complaints.forEach(c => {
-      const last = c.updates[c.updates.length - 1];
-      const el = document.createElement('div');
-      el.className = 'mine-item';
-      el.innerHTML = `<span class="icon">${I18N.CATEGORY_ICONS[c.category] || '📢'}</span>
-        <div class="mine-body"><strong></strong><small></small><p class="upd"></p>
-          ${c.photo ? '' : `<button class="btn small addphoto">📷 ${t('addPhotoLater')}</button>`}</div>
-        ${c.photo ? `<img class="thumb small" src="${c.photo}" alt="">` : ''}
-        <button class="play" title="${t('listen')}">▶</button>`;
-      el.querySelector('strong').textContent = c.summary;
-      el.querySelector('small').innerHTML = `${c.id} · <span class="badge s-${c.status}">${I18N.status(c.status, S.lang)}</span>`;
-      el.querySelector('.upd').textContent = last ? last.message : '';
-      el.querySelector('.play').onclick = () => Voice.speak(last ? last.message : c.summary, c.lang);
-      const ap = el.querySelector('.addphoto');
-      if (ap) ap.onclick = () => addPhotoLater(c.id);
-      if (c.status === 'awaiting_citizen') {
-        // "Is it really fixed?" The complaint closes only when the citizen says yes.
-        const q = document.createElement('div');
-        q.className = 'fixq';
-        q.innerHTML = `<p></p><div class="yesno"><button class="btn no small"></button><button class="btn yes small"></button></div>`;
-        q.querySelector('p').textContent = t('fixQuestion');
-        q.querySelector('.yes').textContent = t('fixYes');
-        q.querySelector('.no').textContent = t('fixNo');
-        const send = async fixed => {
-          q.querySelectorAll('button').forEach(b => { b.disabled = true; });
-          try {
-            const r = await api('/api/complaints/answer', { id: c.id, phone: phone(), fixed });
-            toast(r.message);
-            Voice.speak(r.message, S.lang);
-          } catch (_) {}
-          renderMine();
-        };
-        q.querySelector('.yes').onclick = () => send(true);
-        q.querySelector('.no').onclick = () => send(false);
-        el.appendChild(q); // full width under the complaint
-      }
-      box.appendChild(el);
-    });
+    S.complaints = data.complaints || [];
+    renderProfile(S.complaints);
+    renderNotifBadge();
+    // Home: the latest three. Cases: all of them. Waiting-for-your-answer ones first.
+    const sorted = S.complaints.slice().sort((a, b) => (b.status === 'awaiting_citizen') - (a.status === 'awaiting_citizen'));
+    const empty = `<p class="muted">${t('noComplaints')}</p>`;
+    box.innerHTML = sorted.length ? '' : empty;
+    sorted.slice(0, 3).forEach(c => box.appendChild(caseCard(c)));
+    show('seeAll', sorted.length > 3);
+    const all = $('casesList');
+    all.innerHTML = sorted.length ? '' : empty;
+    sorted.forEach(c => all.appendChild(caseCard(c)));
+    if (S.view === 'detail') renderDetail();
   }
 
   // ---------- Easy mode (accessibility) ----------
@@ -633,6 +771,7 @@
     show('loginView', !S.user);
     show('appView', Boolean(S.user));
     renderProfile();
+    if (S.user) go("home");
     if (S.user) { $('hello').textContent = t('hello', { name: S.user.name }); setStatus(t('tapToSpeak')); renderMine(); }
   }
   function signedIn(user) {
@@ -716,7 +855,8 @@
     if (!Voice.canListen()) setStatus(t('noVoiceSupport'));
 
     initA11y();
-    initProfile();
+    initViews();
+    initNotif();
     initLogin();
     $('mic').onclick = e => { e.stopPropagation(); onMic(); };
     $('stopBtn').onclick = e => { e.stopPropagation(); stopAll(); };

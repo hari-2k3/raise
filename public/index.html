@@ -16,12 +16,15 @@
       <b>Raise</b>
     </div>
     <div class="top-right">
-      <button class="avatar-btn hidden" id="profileBtn" type="button" aria-expanded="false" aria-controls="profilePane" aria-label="Profile"><span class="avatar sm" id="profileBtnAvatar"></span></button>
       <label class="lang-pill" translate="no">
         <span class="sr-only">Language</span>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.1 8.1 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2H8c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6ZM16.3 14a16.5 16.5 0 0 0 0-4h3.4a8.1 8.1 0 0 1 0 4h-3.4Z"/></svg>
         <select id="langSelect"></select>
       </label>
+      <button class="icon-btn bell hidden" id="notifBtn" type="button" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4L6 16Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="nbadge hidden" id="notifBadge"></span>
+      </button>
       <button class="icon-btn" id="a11yBtn" aria-expanded="false" aria-controls="a11yPanel" aria-label="Easy mode">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><path d="M7 9.6l5 1.1 5-1.1M12 10.7v3.6l-2.6 4.4M12 14.3l2.6 4.4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -64,6 +67,7 @@
 
   <!-- App -->
   <main class="wrap hidden" id="appView">
+   <div class="view" id="vHome">
     <div class="who-row">
       <span class="hello" id="hello"></span>
       <label class="city-pill"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><select id="city" aria-label="City"></select></label>
@@ -127,16 +131,23 @@
     </details>
 
     <section class="mine">
-      <h2 data-t="myComplaints">My complaints</h2>
+      <div class="sec-head"><h2 data-t="myComplaints">My complaints</h2><button class="link see-all hidden" id="seeAll" type="button"><span data-t="seeAll">All</span> ›</button></div>
       <div id="mine"></div>
     </section>
+   </div>
 
-  </main>
+   <section class="view hidden" id="vCases">
+     <h2 class="view-title" data-t="myComplaints">My complaints</h2>
+     <div id="casesList"></div>
+   </section>
 
-  <!-- Profile side pane -->
-  <div class="scrim hidden" id="profileScrim"></div>
-  <aside class="side-pane hidden" id="profilePane" role="dialog" aria-modal="true" aria-label="Profile">
-    <button class="side-close" id="profileClose" type="button" aria-label="Close">✕</button>
+   <section class="view hidden" id="vDetail">
+     <div class="detail-head"><button class="icon-btn back" id="detailBack" type="button" aria-label="Back">←</button><b data-t="detailTitle">Complaint details</b></div>
+     <div id="detailBody"></div>
+   </section>
+
+   <section class="view hidden" id="vProfile">
+     <div class="profile-card">
     <div class="profile-top">
       <div class="avatar lg" id="pAvatar"></div>
       <div class="profile-name">
@@ -150,9 +161,23 @@
       <div class="pstat"><b id="pProgress">0</b><span data-t="statInProgress">In progress</span></div>
       <div class="pstat"><b id="pResolved">0</b><span data-t="statResolved">Resolved</span></div>
     </div>
-    <div class="side-grow"></div>
     <button class="btn block logout-btn" id="signOut" type="button" data-t="signOut">Sign out</button>
-  </aside>
+     </div>
+   </section>
+  </main>
+
+  <nav class="tabbar hidden" id="tabbar" aria-label="Main">
+    <button type="button" data-view="home" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-t="navHome">Home</span></button>
+    <button type="button" data-view="cases"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5h6V7H9zM8.5 11h7M8.5 14.5h7M8.5 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span data-t="navCases">Cases</span></button>
+    <button type="button" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-t="navProfile">Profile</span></button>
+  </nav>
+
+  <div class="scrim hidden" id="notifScrim"></div>
+  <section class="sheet notif-panel hidden" id="notifPanel" role="dialog" aria-modal="true" aria-label="Notifications">
+    <div class="sheet-head"><h3 data-t="notifTitle">Notifications</h3><button class="link strong" id="notifDone" type="button" data-t="done">Done</button></div>
+    <div id="notifList"></div>
+  </section>
+
   <div class="scrim hidden" id="redirScrim"></div>
   <div class="redirect-card hidden" id="redirCard" role="dialog" aria-modal="true" aria-label="Redirecting to official login" translate="no">
     <button class="side-close" id="redirClose" type="button" aria-label="Cancel">✕</button>

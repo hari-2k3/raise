@@ -751,5 +751,3 @@ html[lang=ta] .login-intro h1, html[lang=ta] .login-intro h2 { letter-spacing: 0
 .brief { background: linear-gradient(135deg, #253844, #1b2a35); }
 .ward { background: rgba(197, 27, 73, calc(.05 + var(--heat) * .8)); }
 .live { color: var(--accent); }
-.login .field > span { text-align: left; display: block; font-weight: 600; color: var(--ink); }
-.login .divider { margin: 16px 0; }

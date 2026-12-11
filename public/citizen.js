@@ -480,12 +480,57 @@
   }
 
   // ---------- My complaints ----------
+  // ---------- Profile side pane ----------
+  function initials(name) {
+    return String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
+  function fillAvatar(el, user) {
+    el.innerHTML = '';
+    if (user && user.photo) { const img = document.createElement('img'); img.src = user.photo; img.alt = ''; el.appendChild(img); }
+    else el.textContent = initials(user && user.name);
+  }
+  function isVerified(user) { return Boolean(user && (user.phone || user.via)); }
+  function renderProfile(complaints) {
+    const u = S.user;
+    show('profileBtn', Boolean(u));
+    if (!u) return;
+    fillAvatar($('profileBtnAvatar'), u);
+    fillAvatar($('pAvatar'), u);
+    $('pName').textContent = u.name || '';
+    const ok = isVerified(u);
+    show('pTick', ok);
+    show('pVerify', !ok);
+    $('pVia').textContent = ok ? t('verifiedVia') + (u.via ? ' · ' + u.via.replace(/\s*\(demo\)/i, '') : '') : t('notVerified');
+    if (complaints) {
+      const n = st => complaints.filter(c => st.includes(c.status)).length;
+      $('pActive').textContent = n(['received']);
+      $('pProgress').textContent = n(['in_progress', 'awaiting_citizen']);
+      $('pResolved').textContent = n(['resolved']);
+    }
+  }
+  function initProfile() {
+    const setOpen = open => {
+      show('profilePane', open);
+      show('profileScrim', open);
+      document.body.classList.toggle('sheet-open', open);
+      $('profileBtn').setAttribute('aria-expanded', String(open));
+      if (open) renderMine();
+    };
+    S.closeProfile = () => setOpen(false);
+    $('profileBtn').onclick = () => setOpen(true);
+    $('profileClose').onclick = () => setOpen(false);
+    $('profileScrim').onclick = () => setOpen(false);
+    $('pVerify').onclick = () => { setOpen(false); $('signOut').onclick(); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  }
+
   async function renderMine() {
     const p = S.user && S.user.id;
     const box = $('mine');
-    if (!p) { box.innerHTML = `<p class="muted">${t('noComplaints')}</p>`; return; }
+    if (!p) { box.innerHTML = `<p class="muted">${t('noComplaints')}</p>`; renderProfile([]); return; }
     let data;
     try { data = await api('/api/complaints?phone=' + encodeURIComponent(p)); } catch (_) { return; }
+    renderProfile(data.complaints);
     if (!data.complaints.length) { box.innerHTML = `<p class="muted">${t('noComplaints')}</p>`; return; }
     box.innerHTML = '';
     data.complaints.forEach(c => {
@@ -587,6 +632,7 @@
   function showView() {
     show('loginView', !S.user);
     show('appView', Boolean(S.user));
+    renderProfile();
     if (S.user) { $('hello').textContent = t('hello', { name: S.user.name }); setStatus(t('tapToSpeak')); renderMine(); }
   }
   function signedIn(user) {
@@ -628,6 +674,7 @@
       } catch (err) { $('loginError').textContent = t('badLogin'); }
     };
     $('signOut').onclick = () => {
+      if (S.closeProfile) S.closeProfile();
       store.set('raise.user', '');
       S.user = null;
       otpSent = false;
@@ -651,6 +698,7 @@
     if (!Voice.canListen()) setStatus(t('noVoiceSupport'));
 
     initA11y();
+    initProfile();
     initLogin();
     $('mic').onclick = e => { e.stopPropagation(); onMic(); };
     $('stopBtn').onclick = e => { e.stopPropagation(); stopAll(); };

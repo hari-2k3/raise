@@ -16,6 +16,7 @@
       <b>Raise</b>
     </div>
     <div class="top-right">
+      <button class="avatar-btn hidden" id="profileBtn" type="button" aria-expanded="false" aria-controls="profilePane" aria-label="Profile"><span class="avatar sm" id="profileBtnAvatar"></span></button>
       <label class="lang-pill" translate="no">
         <span class="sr-only">Language</span>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.7 15.7 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8.1 8.1 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2H8c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.3 6.7 8 8Zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6ZM16.3 14a16.5 16.5 0 0 0 0-4h3.4a8.1 8.1 0 0 1 0 4h-3.4Z"/></svg>
@@ -129,15 +130,28 @@
       <div id="mine"></div>
     </section>
 
-    <footer class="foot">
-      <button class="link" id="signOut" data-t="signOut">Sign out</button>
-      <span>·</span>
-      <a href="/call" translate="no">Call Raise</a>
-      <span>·</span>
-      <a href="/official">Official console</a>
-    </footer>
   </main>
 
+  <!-- Profile side pane -->
+  <div class="scrim hidden" id="profileScrim"></div>
+  <aside class="side-pane hidden" id="profilePane" role="dialog" aria-modal="true" aria-label="Profile">
+    <button class="side-close" id="profileClose" type="button" aria-label="Close">✕</button>
+    <div class="profile-top">
+      <div class="avatar lg" id="pAvatar"></div>
+      <div class="profile-name">
+        <span class="name-line"><b id="pName"></b><span class="tick hidden" id="pTick" title="Aadhaar verified" aria-label="Aadhaar verified"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#1d9bf0" d="M22.5 12.5c0-1.58-.88-2.95-2.15-3.6.15-.44.23-.91.23-1.4 0-2.21-1.71-4-3.82-4-.47 0-.92.08-1.33.25C14.82 2.52 13.5 1.5 12 1.5s-2.82 1.02-3.43 2.25c-.42-.17-.87-.25-1.33-.25-2.11 0-3.82 1.79-3.82 4 0 .49.08.96.23 1.4-1.27.65-2.15 2.02-2.15 3.6 0 1.5.8 2.8 1.97 3.48-.03.17-.04.34-.04.52 0 2.21 1.71 4 3.82 4 .47 0 .92-.09 1.33-.25.6 1.24 1.92 2.25 3.42 2.25s2.83-1.01 3.43-2.25c.41.16.86.25 1.33.25 2.11 0 3.82-1.79 3.82-4 0-.18-.01-.35-.04-.52 1.17-.68 1.97-1.98 1.97-3.48Z"/><path fill="#fff" d="M10.54 16.2 6.8 12.46l1.41-1.41 2.26 2.25 4.83-5.24 1.47 1.36-6.23 6.78Z"/></svg></span></span>
+        <small id="pVia"></small>
+        <button class="btn small verify-btn hidden" id="pVerify" type="button" data-t="verifyBtn">Verify</button>
+      </div>
+    </div>
+    <div class="pstats">
+      <div class="pstat"><b id="pActive">0</b><span data-t="statActive">Active</span></div>
+      <div class="pstat"><b id="pProgress">0</b><span data-t="statInProgress">In progress</span></div>
+      <div class="pstat"><b id="pResolved">0</b><span data-t="statResolved">Resolved</span></div>
+    </div>
+    <div class="side-grow"></div>
+    <button class="btn block logout-btn" id="signOut" type="button" data-t="signOut">Sign out</button>
+  </aside>
   <div class="top-toast hidden" id="topToast" role="status"></div>
   <div id="google_translate_element" class="hidden"></div>
   <script src="/i18n.js"></script>

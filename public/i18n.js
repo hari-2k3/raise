@@ -739,6 +739,12 @@
       "bn": "আধার নম্বর বা OTP ভুল। আবার চেষ্টা করুন।",
       "en": "Wrong Aadhaar number or OTP. Please try again."
     },
+    "statActive": { "ta": "நிலுவையில்", "hi": "लंबित", "bn": "অপেক্ষায়", "en": "Active" },
+    "statInProgress": { "ta": "பணியில்", "hi": "काम जारी", "bn": "কাজ চলছে", "en": "In progress" },
+    "statResolved": { "ta": "தீர்ந்தவை", "hi": "हल हुईं", "bn": "সমাধান হয়েছে", "en": "Resolved" },
+    "verifiedVia": { "ta": "ஆதார் மூலம் சரிபார்க்கப்பட்டது", "hi": "आधार से सत्यापित", "bn": "আধার দিয়ে যাচাই করা", "en": "Aadhaar verified" },
+    "notVerified": { "ta": "இன்னும் சரிபார்க்கப்படவில்லை", "hi": "अभी सत्यापित नहीं", "bn": "এখনও যাচাই হয়নি", "en": "Not verified yet" },
+    "verifyBtn": { "ta": "சரிபார்க்கவும்", "hi": "सत्यापित करें", "bn": "যাচাই করুন", "en": "Verify" },
     "signOut": {
       "ta": "வெளியேறு",
       "hi": "लॉग आउट",

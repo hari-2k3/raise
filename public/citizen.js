@@ -747,6 +747,8 @@
     all.innerHTML = sorted.length ? '' : empty;
     sorted.forEach(c => all.appendChild(caseCard(c)));
     if (S.view === 'detail') renderDetail();
+    // Opened from the SMS link (/?case=RA-1034): go straight to that complaint once signed in.
+    if (S.pendingCase && S.complaints.some(c => c.id === S.pendingCase)) { const id = S.pendingCase; S.pendingCase = null; openDetail(id); }
   }
 
   // ---------- Easy mode (accessibility) ----------
@@ -893,6 +895,7 @@
     if (!Voice.canListen()) setStatus(t('noVoiceSupport'));
 
     initA11y();
+    S.pendingCase = new URLSearchParams(location.search).get('case');
     initViews();
     initNotif();
     initLogin();

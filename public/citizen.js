@@ -673,15 +673,24 @@
         }
       } catch (err) { $('loginError').textContent = t('badLogin'); }
     };
-    $('offForm').onsubmit = async e => {
-      e.preventDefault();
-      $('offErr').textContent = '';
-      try {
-        await api('/api/official/login', { user: $('offUser').value.trim(), password: $('offPass').value });
-        store.set('raise.official', '1');
-        location.href = '/official';
-      } catch (_) { $('offErr').textContent = 'Wrong login ID or password.'; }
+    // Official login: a 5-second "redirecting" card (with ✕ to cancel), then the Command Centre sign-in page.
+    let redirTimer = null;
+    const closeRedir = () => { clearInterval(redirTimer); redirTimer = null; show('redirCard', false); show('redirScrim', false); };
+    $('offLoginBtn').onclick = () => {
+      let n = 5;
+      const ring = $('redirRing');
+      const paint = () => { $('redirNum').textContent = n; $('redirSec').textContent = n; ring.style.strokeDashoffset = String(176 * (1 - n / 5)); };
+      paint();
+      show('redirCard', true); show('redirScrim', true);
+      clearInterval(redirTimer);
+      redirTimer = setInterval(() => {
+        n--;
+        if (n <= 0) { clearInterval(redirTimer); location.href = '/official'; return; }
+        paint();
+      }, 1000);
     };
+    $('redirClose').onclick = closeRedir;
+    $('redirScrim').onclick = closeRedir;
     $('signOut').onclick = () => {
       if (S.closeProfile) S.closeProfile();
       store.set('raise.user', '');

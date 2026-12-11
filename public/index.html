@@ -62,16 +62,7 @@
       </form>
       <p class="error" id="loginError" role="alert"></p>
       <p class="demo-hint" translate="no">Demo · Aadhaar <b>test</b> · OTP <b>000000</b></p>
-      <details class="off-login" id="offLogin" translate="no">
-        <summary>Official login</summary>
-        <form id="offForm" class="stack">
-          <label class="field"><span>Login ID</span><input id="offUser" autocomplete="username" placeholder="Login ID"></label>
-          <label class="field"><span>Password</span><input id="offPass" type="password" autocomplete="current-password" placeholder="Password"></label>
-          <button class="btn dark block" type="submit">Sign in to Command Centre</button>
-          <p class="error" id="offErr" role="alert"></p>
-          <p class="demo-hint">Demo · Login ID <b>test</b> · Password <b>12345</b></p>
-        </form>
-      </details>
+      <div class="off-login"><button class="link" id="offLoginBtn" type="button" translate="no">🔒 Official login</button></div>
     </section>
   </main>
 
@@ -166,6 +157,13 @@
     <div class="side-grow"></div>
     <button class="btn block logout-btn" id="signOut" type="button" data-t="signOut">Sign out</button>
   </aside>
+  <div class="scrim hidden" id="redirScrim"></div>
+  <div class="redirect-card hidden" id="redirCard" role="dialog" aria-modal="true" aria-label="Redirecting to official login" translate="no">
+    <button class="side-close" id="redirClose" type="button" aria-label="Cancel">✕</button>
+    <div class="ring-wrap"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="ring-bg"/><circle cx="32" cy="32" r="28" class="ring-fg" id="redirRing"/></svg><b id="redirNum">5</b></div>
+    <p>Redirecting to <b>Official login</b> in <span id="redirSec">5</span> seconds…</p>
+    <small>District Grievance Command Centre</small>
+  </div>
   <div class="top-toast hidden" id="topToast" role="status"></div>
   <div id="google_translate_element" class="hidden"></div>
   <script src="/i18n.js"></script>

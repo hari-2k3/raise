@@ -522,7 +522,8 @@ html.a11y-contrast .side-pane { background: #1c1c1e !important; color: #fff !imp
 .quote.in { opacity: 1; transform: none; }
 .quote blockquote { margin: 0; font-size: 1.02rem; line-height: 1.45; font-style: italic; color: var(--ink); }
 .quote figcaption { margin-top: 8px; font-size: .85rem; font-weight: 600; color: var(--accent); }
-.off-login { margin: 30px auto 0; max-width: 440px; text-align: left; border-top: 1px solid var(--hair); padding-top: 14px; }
+.off-login { margin: 30px auto 0; max-width: 440px; text-align: center; border-top: 1px solid var(--hair); padding-top: 14px; }
+.off-login .link { font-size: .9rem; font-weight: 600; color: var(--muted); }
 .off-login summary { cursor: pointer; text-align: center; font-size: .88rem; font-weight: 600; color: var(--muted); list-style: none; }
 .off-login summary::-webkit-details-marker { display: none; }
 .off-login summary::before { content: "🔒 "; }
@@ -530,3 +531,17 @@ html.a11y-contrast .side-pane { background: #1c1c1e !important; color: #fff !imp
 .off-login .demo-hint { margin-top: 8px; }
 html.a11y-contrast .quote { background: #1c1c1e !important; }
 html.a11y-contrast .quote blockquote { color: #fff !important; }
+
+.redirect-card { position: fixed; z-index: 46; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 40px)); box-sizing: border-box; background: var(--surface); border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .25); padding: 34px 22px 24px; text-align: center; animation: fadeIn .25s ease-out; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+#redirScrim { z-index: 45; }
+.redirect-card p { margin: 16px 0 4px; font-size: 1rem; }
+.redirect-card small { color: var(--muted); font-size: .82rem; }
+.ring-wrap { position: relative; width: 72px; height: 72px; margin: 0 auto; }
+.ring { width: 72px; height: 72px; transform: rotate(-90deg); animation: spin 1.2s linear infinite; }
+.ring-wrap b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--accent); }
+.ring-bg { fill: none; stroke: var(--fill); stroke-width: 6; }
+.ring-fg { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 176; stroke-dashoffset: 0; transition: stroke-dashoffset .9s linear; }
+@keyframes spin { to { transform: rotate(270deg); } }
+.gate-card, .gate-card input, .gate-card .btn { box-sizing: border-box; max-width: 100%; }
+.gate-card .field input { width: 100%; }

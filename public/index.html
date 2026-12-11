@@ -44,7 +44,15 @@
   <!-- Sign in -->
   <main class="wrap hidden" id="loginView">
     <section class="login">
-      <h1 data-t="loginTitle">Sign in</h1>
+      <div class="login-intro">
+        <h1 data-t="lgWelcome">Welcome.</h1>
+        <h2 data-t="lgVoice">Your voice matters.</h2>
+        <p data-t="lgIntro">Sign in to register your grievances and track their resolution.</p>
+      </div>
+      <div class="login-hero">
+        <div><strong data-t="lgSpeak">Speak up.</strong><strong data-t="lgHeard">Be heard.</strong><small data-t="lgSimpler">A simpler way to raise concerns.</small></div>
+        <svg viewBox="0 0 100 100" aria-hidden="true" class="hero-mic"><defs><linearGradient id="micgradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff769e"/><stop offset=".5" stop-color="#f52359"/><stop offset="1" stop-color="#8546be"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="white" opacity=".55"/><circle cx="50" cy="50" r="35" fill="url(#micgradient)"/><rect x="42" y="29" width="16" height="30" rx="8" fill="white"/><path d="M35 48v5a15 15 0 0 0 30 0v-5M50 68v9M40 77h20" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      </div>
       <button class="btn dark block" id="digiBtn" type="button"><span data-t="digilocker">Continue with DigiLocker</span></button>
       <div class="divider"><span data-t="or">or</span></div>
       <form id="loginForm" class="stack">
@@ -60,8 +68,9 @@
         <button class="btn primary block" id="loginBtn" type="submit" data-t="getOtp">Get OTP</button>
       </form>
       <p class="error" id="loginError" role="alert"></p>
+      <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span data-t="lgPrivacy">Your privacy matters.</span></p>
       <p class="demo-hint" translate="no">Demo · Aadhaar <b>test</b> · OTP <b>000000</b></p>
-      <div class="off-login"><button class="link" id="offLoginBtn" type="button" translate="no">🔒 Official login</button></div>
+      <div class="off-login"><button class="link" id="offLoginBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5l9-2v18m0-13h5v13M8 8h2m-2 4h2m-2 4h2m6-4h1m-1 4h1"/></svg><span data-t="lgOfficial">Government official login</span><span class="accent-arrow" aria-hidden="true">↗</span></button></div>
     </section>
   </main>
 
@@ -189,8 +198,11 @@
   <div class="redirect-card hidden" id="redirCard" role="dialog" aria-modal="true" aria-label="Redirecting to official login" translate="no">
     <button class="side-close" id="redirClose" type="button" aria-label="Cancel">✕</button>
     <div class="ring-wrap"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="ring-bg"/><circle cx="32" cy="32" r="28" class="ring-fg" id="redirRing"/></svg><b id="redirNum">5</b></div>
-    <p>Redirecting to <b>Official login</b> in <span id="redirSec">5</span> seconds…</p>
-    <small>District Grievance Command Centre</small>
+    <h2 class="redir-title">Official login</h2>
+    <p>You are entering the District Grievance Command Centre. Redirecting in <span id="redirSec">5</span> seconds…</p>
+    <aside class="restricted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6"/></svg><span>Authorised government officials only.</span></aside>
+    <button class="btn navy block" id="redirGo" type="button">Continue to official login →</button>
+    <button class="btn outline block" id="redirCancel" type="button">Cancel</button>
   </div>
   <div class="top-toast hidden" id="topToast" role="status"></div>
   <div id="google_translate_element" class="hidden"></div>

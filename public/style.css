@@ -661,3 +661,95 @@ html.a11y-contrast .case-card, html.a11y-contrast .tabbar, html.a11y-contrast .p
 .logo-mark { width: auto !important; height: 32px !important; object-fit: contain; background: none !important; border-radius: 0 !important; box-shadow: none !important; }
 .wordmark { font-weight: 800; letter-spacing: -.02em; color: #243746; }
 .wordmark span { color: #ff0a54; }
+
+/* =====================================================================
+   Raise brand theme (crimson + midnight navy, from the approved login design)
+   ===================================================================== */
+:root {
+  --bg: #eef0f4;
+  --surface: #ffffff;
+  --ink: #253844;          /* midnight navy */
+  --muted: #596775;
+  --hair: #e3e7eb;
+  --fill: #f3f4f7;
+  --accent: #c51b49;       /* primary action: crimson */
+  --accent-2: #4358e8;     /* links, info, focus */
+  --pink: #f52359;
+  --blush: #fbe7ee;
+  --navy: #253844;
+  --red: #d7263d;
+  --radius: 20px;
+  --shadow: 0 1px 2px rgba(37, 56, 68, .04), 0 10px 32px rgba(37, 56, 68, .07);
+}
+a { color: var(--accent-2); }
+:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; }
+
+/* Buttons: pill-shaped; crimson = main action, navy = secondary strong */
+.btn { border-radius: 100px; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: #ad1740; }
+.btn.dark, .btn.navy { background: var(--navy); color: #fff; }
+.btn.outline { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px #ced5db; }
+.btn.soft, .btn.hear, .mine-item .addphoto { background: var(--blush); color: var(--accent); }
+
+/* The big microphone: brand gradient */
+.mic { background: radial-gradient(120% 120% at 25% 15%, #ff769e 0%, #f52359 45%, #8546be 100%); box-shadow: 0 20px 44px rgba(245, 35, 89, .32), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.mic[data-state="listening"] { background: radial-gradient(120% 120% at 30% 20%, #ffffff 0%, #fdf0f4 100%); color: var(--accent); }
+.mic[data-state="thinking"] { background: radial-gradient(120% 120% at 25% 15%, #ff769e 0%, #c51b49 70%); }
+.mic.small[data-state="listening"] { background: var(--accent); color: #fff; }
+
+/* Brand mark */
+.wordmark { color: var(--navy); }
+.wordmark span { color: var(--accent); }
+
+/* Status colours */
+.s-received, .cs-received { color: var(--accent-2); }
+.s-received { background: rgba(67, 88, 232, .1); }
+.timeline .st-wait .dot { border-color: var(--accent-2); }
+.timeline .st-wait .dot::after { background: var(--accent-2); }
+.tabbar button.active { color: var(--accent); }
+.see-all, .city-pill, .city-pill select { color: var(--accent); }
+.nbadge { background: var(--pink); }
+.avatar { background: linear-gradient(135deg, #ff769e, #f52359 55%, #8546be); }
+.notif-item.unread .case-icon { box-shadow: 0 0 0 2px var(--accent); }
+.case-card.needs-answer { border-color: rgba(197, 27, 73, .45); box-shadow: 0 0 0 3px rgba(197, 27, 73, .08); }
+.case-icon, .icon-btn { background: var(--fill); }
+#a11yBtn { background: var(--blush); color: var(--accent); }
+
+/* Sign-in screen (from the approved login design) */
+.login-intro { text-align: left; margin: 6px 0 18px; }
+.login-intro h1 { font-size: 1.95rem; font-weight: 800; letter-spacing: -.025em; margin: 0; color: var(--ink); }
+.login-intro h2 { font-size: 1.4rem; margin: 4px 0 0; color: var(--ink); letter-spacing: -.02em; }
+.login-intro p { margin: 9px 0 0; color: var(--muted); }
+html[lang=ta] .login-intro h1, html[lang=ta] .login-intro h2 { letter-spacing: 0; line-height: 1.45; }
+.login-hero { border-radius: 18px; background: linear-gradient(125deg, #e4edff, #fff4f8 50%, #ffd5e4); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; margin-bottom: 20px; text-align: left; }
+.login-hero strong { display: block; font-size: 1.12rem; line-height: 1.4; color: var(--ink); }
+.login-hero small { display: block; color: var(--muted); margin-top: 7px; font-size: .82rem; }
+.hero-mic { width: 92px; flex-shrink: 0; }
+.privacy { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: .86rem; margin: 14px 0 0; }
+.privacy svg, .off-login svg, .restricted svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.off-login { border-top: 1px solid var(--hair); }
+.off-login .link { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
+.off-login .accent-arrow { color: var(--accent); }
+.login .field input, .gate-card input { border-radius: 13px; border: 1px solid #ced5db; background: #fff; }
+.login .field input:focus, .gate-card input:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(67, 88, 232, .15); }
+
+/* Official redirect card */
+.redirect-card { border-radius: 24px; }
+.redir-title { margin: 14px 0 0; font-size: 1.45rem; color: var(--ink); }
+.redirect-card p { color: var(--muted); font-size: .95rem; }
+.ring-fg { stroke: var(--accent-2); }
+.ring-wrap b { color: var(--accent-2); }
+.restricted { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--fill); border-radius: 13px; padding: 12px 14px; margin: 14px 0; font-size: .86rem; color: var(--ink); }
+.restricted svg { color: var(--accent-2); }
+.redirect-card .btn { margin-top: 8px; }
+
+/* Official sign-in + Command Centre */
+.quote { background: #e9edff; border-left-color: var(--pink); }
+.quote figcaption { color: var(--accent-2); }
+.gate-card .btn.primary, .gate .btn.primary { background: var(--navy); }
+.brief { background: linear-gradient(135deg, #253844, #1b2a35); }
+.ward { background: rgba(197, 27, 73, calc(.05 + var(--heat) * .8)); }
+.live { color: var(--accent); }
+.login .field > span { text-align: left; display: block; font-weight: 600; color: var(--ink); }
+.login .divider { margin: 16px 0; }

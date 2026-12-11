@@ -869,6 +869,8 @@
       }, 1000);
     };
     $('redirClose').onclick = closeRedir;
+    $('redirCancel').onclick = closeRedir;
+    $('redirGo').onclick = () => { closeRedir(); location.href = '/official'; };
     $('redirScrim').onclick = closeRedir;
     $('signOut').onclick = () => {
       if (S.closeProfile) S.closeProfile();

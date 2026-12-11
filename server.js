@@ -319,6 +319,16 @@ const routes = {
       messages: store.recentMessages(50)
     };
   },
+  // Private area: send one real test SMS to a number the admin types, and show Fast2SMS's exact answer.
+  'POST /api/admin/test-sms': async req => {
+    if (!admin.isAdmin(req)) return [401, { error: 'not signed in' }];
+    const { phone } = await readJson(req);
+    const p = String(phone || '').replace(/\D/g, '').slice(-10);
+    const smsLib = require('./lib/sms');
+    if (!smsLib.enabled()) return { ok: false, error: 'FAST2SMS_API_KEY is not set on the server' };
+    const r = await smsLib.send(p, 'Raise test SMS: if you can read this, SMS is working. ' + new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
+    return r;
+  },
   'POST /api/admin/reset': async req => {
     if (!admin.isAdmin(req)) return [401, { error: 'Sign in first' }];
     store.reset();
@@ -378,6 +388,7 @@ async function handleTwilio(req, res, url) {
   const out = await call.step(session, { digits: params.Digits, speech: params.SpeechResult });
   if (out.hangup) call.endSession(session.id);
   await call.persist(session.id);
+  await call.drain();
   await store.flush();
   res.writeHead(200, { 'Content-Type': 'text/xml; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(call.toTwiML(out, '/api/call/twilio'));
@@ -407,7 +418,7 @@ const server = http.createServer(async (req, res) => {
       // Shared storage: load the latest data first, and save it before the reply goes out.
       await store.sync();
       const realEnd = res.end.bind(res);
-      res.end = (...a) => { store.flush().then(() => realEnd(...a), () => realEnd(...a)); return res; };
+      res.end = (...a) => { call.drain().then(() => store.flush()).then(() => realEnd(...a), () => realEnd(...a)); return res; };
       const out = await handler(req, res, url);
       if (Array.isArray(out)) send(res, out[0], out[1]);
       else send(res, 200, out);

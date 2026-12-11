@@ -35,6 +35,12 @@
   <main class="wrap hidden" id="main">
     <section class="card"><h2>Services</h2><div id="services"></div></section>
     <section class="card"><h2>Cities</h2><div class="grid" id="cities"></div></section>
+    <section class="card">
+      <h2>Test SMS</h2>
+      <p class="muted">Sends one real SMS through Fast2SMS and shows its exact answer.</p>
+      <input id="testPhone" inputmode="tel" placeholder="10-digit mobile number" style="max-width:220px"> <button class="btn" id="testSms">Send test SMS</button>
+      <p id="testMsg" class="muted"></p>
+    </section>
     <section class="card"><h2>Latest messages (SMS / demo outbox)</h2><div id="messages"></div></section>
     <section class="card">
       <h2>Demo data</h2>
@@ -74,7 +80,7 @@
         <div class="kv"><span>Past time limit</span><b>${c.stats.overdue}</b></div>
         <div class="kv"><span>Real complaints (pilot)</span><b>${c.pilot.filed}</b></div>
         <div class="kv"><span>Median time to file</span><b>${c.pilot.medianFileSec == null ? '—' : c.pilot.medianFileSec + ' s'}</b></div></div>`).join('');
-      $('messages').innerHTML = d.messages.length ? d.messages.map(m => `<div class="msg"><small>${esc(new Date(m.at).toLocaleString())} · ${esc(m.phone)} · ${esc(m.kind || m.channel)} · ${esc(m.status || '')}</small><br>${esc(m.text)}</div>`).join('') : '<p class="muted">No messages yet.</p>';
+      $('messages').innerHTML = d.messages.length ? d.messages.map(m => `<div class="msg"><small>${esc(new Date(m.at).toLocaleString())} · ${esc(m.phone)} · ${esc(m.kind || m.channel)} · ${esc(m.status || '')}${m.error ? ' · <b style="color:#d70015">' + esc(m.error) + '</b>' : ''}</small><br>${esc(m.text)}</div>`).join('') : '<p class="muted">No messages yet.</p>';
     }
     $('login').onsubmit = async e => {
       e.preventDefault(); $('err').textContent = '';
@@ -83,6 +89,12 @@
       $('pass').value = ''; load();
     };
     $('out').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' }); load(); };
+    $('testSms').onclick = async () => {
+      $('testMsg').textContent = 'Sending…';
+      const r = await fetch('/api/admin/test-sms', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: $('testPhone').value }) });
+      const j = await r.json().catch(() => ({}));
+      $('testMsg').textContent = j.ok ? 'Sent ✓ (Fast2SMS request ' + (j.requestId || '') + '). Check the phone.' : 'Failed: ' + (j.error || ('HTTP ' + r.status));
+    };
     $('reset').onclick = async () => {
       const b = $('reset');
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Click again to confirm'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Reset demo data'; }, 4000); return; }

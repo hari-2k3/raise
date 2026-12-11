@@ -673,6 +673,15 @@
         }
       } catch (err) { $('loginError').textContent = t('badLogin'); }
     };
+    $('offForm').onsubmit = async e => {
+      e.preventDefault();
+      $('offErr').textContent = '';
+      try {
+        await api('/api/official/login', { user: $('offUser').value.trim(), password: $('offPass').value });
+        store.set('raise.official', '1');
+        location.href = '/official';
+      } catch (_) { $('offErr').textContent = 'Wrong login ID or password.'; }
+    };
     $('signOut').onclick = () => {
       if (S.closeProfile) S.closeProfile();
       store.set('raise.user', '');

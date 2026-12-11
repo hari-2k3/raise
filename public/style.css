@@ -516,3 +516,17 @@ html.a11y-contrast .foot span { color: #e5e5e5 !important; }
 .side-grow { flex: 1; }
 .logout-btn { color: var(--red); background: rgba(255, 59, 48, .1); }
 html.a11y-contrast .side-pane { background: #1c1c1e !important; color: #fff !important; }
+
+/* Sign-in page: rotating quote + official login */
+.quote { margin: 0 auto 26px; max-width: 440px; min-height: 118px; padding: 18px 20px; border-radius: 18px; background: linear-gradient(135deg, rgba(10, 61, 145, .07), rgba(47, 111, 222, .04)); border-left: 4px solid #ff9933; text-align: left; opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .4s; display: flex; flex-direction: column; justify-content: center; }
+.quote.in { opacity: 1; transform: none; }
+.quote blockquote { margin: 0; font-size: 1.02rem; line-height: 1.45; font-style: italic; color: var(--ink); }
+.quote figcaption { margin-top: 8px; font-size: .85rem; font-weight: 600; color: var(--accent); }
+.off-login { margin: 30px auto 0; max-width: 440px; text-align: left; border-top: 1px solid var(--hair); padding-top: 14px; }
+.off-login summary { cursor: pointer; text-align: center; font-size: .88rem; font-weight: 600; color: var(--muted); list-style: none; }
+.off-login summary::-webkit-details-marker { display: none; }
+.off-login summary::before { content: "🔒 "; }
+.off-login[open] summary { margin-bottom: 12px; color: var(--ink); }
+.off-login .demo-hint { margin-top: 8px; }
+html.a11y-contrast .quote { background: #1c1c1e !important; }
+html.a11y-contrast .quote blockquote { color: #fff !important; }

@@ -41,6 +41,10 @@
   <!-- Sign in -->
   <main class="wrap hidden" id="loginView">
     <section class="login">
+      <figure class="quote" id="quote" translate="no" aria-live="polite">
+        <blockquote id="quoteText"></blockquote>
+        <figcaption id="quoteBy"></figcaption>
+      </figure>
       <h1 data-t="loginTitle">Sign in</h1>
       <button class="btn dark block" id="digiBtn" type="button"><span data-t="digilocker">Continue with DigiLocker</span></button>
       <div class="divider"><span data-t="or">or</span></div>
@@ -58,6 +62,16 @@
       </form>
       <p class="error" id="loginError" role="alert"></p>
       <p class="demo-hint" translate="no">Demo · Aadhaar <b>test</b> · OTP <b>000000</b></p>
+      <details class="off-login" id="offLogin" translate="no">
+        <summary>Official login</summary>
+        <form id="offForm" class="stack">
+          <label class="field"><span>Login ID</span><input id="offUser" autocomplete="username" placeholder="Login ID"></label>
+          <label class="field"><span>Password</span><input id="offPass" type="password" autocomplete="current-password" placeholder="Password"></label>
+          <button class="btn dark block" type="submit">Sign in to Command Centre</button>
+          <p class="error" id="offErr" role="alert"></p>
+          <p class="demo-hint">Demo · Login ID <b>test</b> · Password <b>12345</b></p>
+        </form>
+      </details>
     </section>
   </main>
 
@@ -156,6 +170,7 @@
   <div id="google_translate_element" class="hidden"></div>
   <script src="/i18n.js"></script>
   <script src="/voice.js"></script>
+  <script src="/quotes.js"></script>
   <script src="/citizen.js"></script>
 </body>
 </html>

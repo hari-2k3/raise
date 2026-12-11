@@ -279,7 +279,7 @@
         $('gate').classList.add('hidden');
       } catch (_) { $('gErr').textContent = 'Wrong user ID or password.'; }
     };
-    $('offSignOut').onclick = e => { e.preventDefault(); store.set('raise.official', ''); $('gPass').value = ''; $('gate').classList.remove('hidden'); };
+    $('offSignOut').onclick = e => { e.preventDefault(); store.set('raise.official', ''); location.href = '/'; };
   }
 
   async function init() {

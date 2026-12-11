@@ -545,3 +545,7 @@ html.a11y-contrast .quote blockquote { color: #fff !important; }
 @keyframes spin { to { transform: rotate(270deg); } }
 .gate-card, .gate-card input, .gate-card .btn { box-sizing: border-box; max-width: 100%; }
 .gate-card .field input { width: 100%; }
+.gate-col { width: min(400px, 100%); display: flex; flex-direction: column; gap: 16px; }
+.gate { overflow-y: auto; }
+.gate-col .gate-card { width: 100%; box-sizing: border-box; }
+.gate-col .quote { margin: 0; max-width: none; background: rgba(255, 255, 255, .85); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }

@@ -24,6 +24,11 @@
   </header>
 
   <div class="gate" id="gate">
+    <div class="gate-col">
+    <figure class="quote" id="quote" translate="no" aria-live="polite">
+      <blockquote id="quoteText"></blockquote>
+      <figcaption id="quoteBy"></figcaption>
+    </figure>
     <form class="gate-card" id="gateForm">
       <h1>Official sign in</h1>
       <p class="lede">District Grievance Command Centre</p>
@@ -33,6 +38,7 @@
       <p class="error" id="gErr" role="alert"></p>
       <p class="demo-hint">Demo · User ID <b>test</b> · Password <b>12345</b></p>
     </form>
+    </div>
   </div>
 
   <main class="console">
@@ -101,6 +107,7 @@
 
   <script src="/i18n.js"></script>
   <script src="/voice.js"></script>
+  <script src="/quotes.js"></script>
   <script src="/official.js"></script>
 </body>
 </html>

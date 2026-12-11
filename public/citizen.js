@@ -540,6 +540,19 @@
     $('detailBack').onclick = () => go(S.backTo || 'cases');
     $('pVerify').onclick = () => $('signOut').onclick();
     S.closeProfile = () => go('home');
+    $('delAcc').onclick = () => { show('delBox', true); $('delAcc').classList.add('hidden'); };
+    $('delCancel').onclick = () => { show('delBox', false); $('delAcc').classList.remove('hidden'); };
+    $('delYes').onclick = async () => {
+      $('delYes').disabled = true;
+      try {
+        await api('/api/account/delete', { phone: phone(), confirm: 'DELETE' });
+        show('delBox', false); $('delAcc').classList.remove('hidden');
+        toast(t('deleted'));
+        Voice.speak(t('deleted'), S.lang);
+        $('signOut').onclick();
+      } catch (_) { toast(t('photoFailed').split('.')[0]); }
+      $('delYes').disabled = false;
+    };
   }
 
   const LOCALE = { en: 'en-IN', ta: 'ta-IN', hi: 'hi-IN', bn: 'bn-IN' };

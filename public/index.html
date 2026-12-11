@@ -12,8 +12,8 @@
   <div class="tricolour"></div>
   <header class="topbar">
     <div class="brand" translate="no">
-      <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#0b2a5b"/><path d="M10 17a16 16 0 0 0 0 14" stroke="#ff9933" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M38 17a16 16 0 0 1 0 14" stroke="#138808" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="19" y="11" width="10" height="17" rx="5" fill="#fff"/><path d="M15 24a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M24 33v5M19 38h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
-      <b>Raise</b>
+      <img class="emblem logo-mark" src="/brand/symbol-96.png" alt="" width="40" height="32">
+      <b class="wordmark">raise<span>.</span></b>
     </div>
     <div class="top-right">
       <label class="lang-pill" translate="no">
@@ -162,6 +162,13 @@
       <div class="pstat"><b id="pResolved">0</b><span data-t="statResolved">Resolved</span></div>
     </div>
     <button class="btn block logout-btn" id="signOut" type="button" data-t="signOut">Sign out</button>
+    <div class="danger-zone">
+      <button class="link danger" id="delAcc" type="button" data-t="deleteAccount">Delete my account</button>
+      <div class="del-confirm hidden" id="delBox">
+        <p data-t="deleteExplain">This removes your name, mobile number, photos and SMS history from Raise. Your complaints stay with the department so the work still gets done, but without your details. This cannot be undone.</p>
+        <div class="yesno"><button class="btn" id="delCancel" type="button" data-t="cancel">Cancel</button><button class="btn del-yes" id="delYes" type="button" data-t="deleteConfirm">Delete permanently</button></div>
+      </div>
+    </div>
      </div>
    </section>
   </main>

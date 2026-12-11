@@ -28,7 +28,7 @@ const crypto = require('crypto');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const PUBLIC = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 store.load();
 
@@ -320,6 +320,14 @@ const routes = {
     };
   },
   // Private area: send one real test SMS to a number the admin types, and show Fast2SMS's exact answer.
+  // Citizen: delete my account. (Demo: the phone stored in the app identifies the user; production would ask for an OTP first.)
+  'POST /api/account/delete': async req => {
+    const { phone, confirm } = await readJson(req);
+    if (confirm !== 'DELETE') return [400, { error: 'confirmation missing' }];
+    const r = store.deleteAccount(phone);
+    if (!r.ok) return [400, { error: 'phone missing' }];
+    return r;
+  },
   'POST /api/admin/test-sms': async req => {
     if (!admin.isAdmin(req)) return [401, { error: 'not signed in' }];
     const { phone } = await readJson(req);

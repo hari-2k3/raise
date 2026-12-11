@@ -519,10 +519,10 @@ html.a11y-contrast .foot span { color: #e5e5e5 !important; }
 html.a11y-contrast .side-pane { background: #1c1c1e !important; color: #fff !important; }
 
 /* Sign-in page: rotating quote + official login */
-.quote { margin: 0 auto 26px; max-width: 440px; min-height: 118px; padding: 18px 20px; border-radius: 18px; background: linear-gradient(135deg, rgba(10, 61, 145, .07), rgba(47, 111, 222, .04)); border-left: 4px solid #ff9933; text-align: left; opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .4s; display: flex; flex-direction: column; justify-content: center; }
-.quote.in { opacity: 1; transform: none; }
-.quote blockquote { margin: 0; font-size: 1.02rem; line-height: 1.45; font-style: italic; color: var(--ink); }
-.quote figcaption { margin-top: 8px; font-size: .85rem; font-weight: 600; color: var(--accent); }
+figure.quote { margin: 0 auto 26px; max-width: 440px; min-height: 118px; padding: 18px 20px; border-radius: 18px; background: linear-gradient(135deg, rgba(10, 61, 145, .07), rgba(47, 111, 222, .04)); border-left: 4px solid #ff9933; text-align: left; opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .4s; display: flex; flex-direction: column; justify-content: center; }
+figure.quote.in { opacity: 1; transform: none; }
+figure.quote blockquote { margin: 0; font-size: 1.02rem; line-height: 1.45; font-style: italic; color: var(--ink); }
+figure.quote figcaption { margin-top: 8px; font-size: .85rem; font-weight: 600; color: var(--accent); }
 .off-login { margin: 30px auto 0; max-width: 440px; text-align: center; border-top: 1px solid var(--hair); padding-top: 14px; }
 .off-login .link { font-size: .9rem; font-weight: 600; color: var(--muted); }
 .off-login summary { cursor: pointer; text-align: center; font-size: .88rem; font-weight: 600; color: var(--muted); list-style: none; }
@@ -530,8 +530,8 @@ html.a11y-contrast .side-pane { background: #1c1c1e !important; color: #fff !imp
 .off-login summary::before { content: "🔒 "; }
 .off-login[open] summary { margin-bottom: 12px; color: var(--ink); }
 .off-login .demo-hint { margin-top: 8px; }
-html.a11y-contrast .quote { background: #1c1c1e !important; }
-html.a11y-contrast .quote blockquote { color: #fff !important; }
+html.a11y-contrast figure.quote { background: #1c1c1e !important; }
+html.a11y-contrast figure.quote blockquote { color: #fff !important; }
 
 .redirect-card { position: fixed; z-index: 46; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 40px)); box-sizing: border-box; background: var(--surface); border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .25); padding: 34px 22px 24px; text-align: center; animation: fadeIn .25s ease-out; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -549,7 +549,7 @@ html.a11y-contrast .quote blockquote { color: #fff !important; }
 .gate-col { width: min(400px, 100%); display: flex; flex-direction: column; gap: 16px; }
 .gate { overflow-y: auto; }
 .gate-col .gate-card { width: 100%; box-sizing: border-box; }
-.gate-col .quote { margin: 0; max-width: none; background: rgba(255, 255, 255, .85); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+.gate-col figure.quote { margin: 0; max-width: none; background: rgba(255, 255, 255, .85); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
 
 /* Official console on phones: keep everything inside the screen */
 @media (max-width: 640px) {
@@ -745,8 +745,8 @@ html[lang=ta] .login-intro h1, html[lang=ta] .login-intro h2 { letter-spacing: 0
 .redirect-card .btn { margin-top: 8px; }
 
 /* Official sign-in + Command Centre */
-.quote { background: #e9edff; border-left-color: var(--pink); }
-.quote figcaption { color: var(--accent-2); }
+figure.quote { background: #e9edff; border-left-color: var(--pink); }
+figure.quote figcaption { color: var(--accent-2); }
 .gate-card .btn.primary, .gate .btn.primary { background: var(--navy); }
 .brief { background: linear-gradient(135deg, #253844, #1b2a35); }
 .ward { background: rgba(197, 27, 73, calc(.05 + var(--heat) * .8)); }

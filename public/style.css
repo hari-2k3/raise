@@ -647,3 +647,5 @@ body.citizen #appView { padding-bottom: calc(96px + env(safe-area-inset-bottom))
 .notif-item.unread b { font-weight: 700; }
 .notif-item.unread .case-icon { box-shadow: 0 0 0 2px var(--accent); }
 html.a11y-contrast .case-card, html.a11y-contrast .tabbar, html.a11y-contrast .profile-card, html.a11y-contrast .d-dept { background: #1c1c1e !important; color: #fff !important; }
+.d-fig { position: relative; margin: 0; }
+.d-fig figcaption { position: absolute; left: 10px; bottom: 10px; background: rgba(0, 0, 0, .6); color: #fff; font-size: .82rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; }

@@ -311,7 +311,7 @@
 
   // ---------- Photo (optional) ----------
   // Shrink big phone photos before upload so it stays fast on slow networks.
-  function shrinkImage(file, max = 1280) {
+  function shrinkImage(file, max = 1024) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       const url = URL.createObjectURL(file);
@@ -322,7 +322,7 @@
         c.height = Math.round(img.height * scale);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        resolve(c.toDataURL('image/jpeg', 0.8));
+        resolve(c.toDataURL('image/jpeg', 0.72));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Not an image')); };
       img.src = url;
@@ -346,14 +346,27 @@
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
+    input.style.display = 'none';
+    document.body.appendChild(input); // some phones ignore clicks on inputs that are not on the page
     input.onchange = async () => {
-      if (!input.files[0]) return;
+      const file = input.files[0];
+      input.remove();
+      if (!file) return;
+      let photo;
+      try { photo = await shrinkImage(file); } catch (_) { toast(t('photoFailed')); return; }
+      // Show it straight away while it uploads.
+      S.photoPreview = { id, src: photo, state: 'uploading' };
+      if (S.view === 'detail' && S.detailId === id) renderDetail();
       try {
-        const photo = await shrinkImage(input.files[0]);
         await api('/api/complaints/photo', { id, phone: phone(), photo });
+        S.photoPreview = { id, src: photo, state: 'done' };
+        toast(t('photoAdded'));
         Voice.speak(t('photoAdded'), S.lang);
-        renderMine();
-      } catch (_) {}
+      } catch (_) {
+        S.photoPreview = null;
+        toast(t('photoFailed'));
+      }
+      renderMine();
     };
     input.click();
   }
@@ -636,8 +649,20 @@
       q.querySelector('.no').onclick = () => send(false);
     }
     const ph = box.querySelector('.d-photo');
-    if (c.photo) ph.innerHTML = `<img class="d-img" src="${esc(c.photo)}" alt="${t('photoLabel')}">`;
-    else { const b = document.createElement('button'); b.className = 'btn soft block'; b.type = 'button'; b.textContent = '📷 ' + t('addPhotoLater'); b.onclick = () => addPhotoLater(c.id); ph.appendChild(b); }
+    const addBtn = () => { const b = document.createElement('button'); b.className = 'btn soft block'; b.type = 'button'; b.textContent = '📷 ' + t('addPhotoLater'); b.onclick = () => addPhotoLater(c.id); return b; };
+    const pv = S.photoPreview && S.photoPreview.id === c.id ? S.photoPreview : null;
+    const src = pv ? pv.src : c.photo;
+    if (src) {
+      const fig = document.createElement('figure');
+      fig.className = 'd-fig';
+      const img = document.createElement('img');
+      img.className = 'd-img'; img.alt = t('photoLabel'); img.src = src;
+      fig.appendChild(img);
+      if (pv && pv.state === 'uploading') { const cap = document.createElement('figcaption'); cap.textContent = t('photoUploading'); fig.appendChild(cap); }
+      // A photo that can no longer be loaded: offer to add it again instead of a broken picture.
+      img.onerror = () => { ph.innerHTML = ''; const note = document.createElement('p'); note.className = 'muted'; note.textContent = t('photoMissing'); ph.appendChild(note); ph.appendChild(addBtn()); };
+      ph.appendChild(fig);
+    } else ph.appendChild(addBtn());
     box.querySelector('#dUpdate').onclick = async () => {
       await renderMine();
       const fresh = S.complaints.find(x => x.id === c.id) || c;

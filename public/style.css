@@ -125,7 +125,8 @@ select:focus, input:focus, textarea:focus { outline: none; box-shadow: inset 0 0
 .issue small { color: var(--muted); }
 .issue.urgency-high strong::after { content: " · Urgent"; color: var(--red); font-size: .85rem; font-weight: 600; }
 .question { font-size: 1.35rem; font-weight: 700; text-align: center; margin: 18px 0 14px; letter-spacing: -0.02em; }
-.yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.yesno { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.yesno .btn { min-width: 0; white-space: normal; overflow-wrap: break-word; }
 .btn { font: inherit; font-weight: 600; border: 0; background: var(--fill); color: var(--ink); border-radius: 14px; padding: 12px 18px; cursor: pointer; transition: transform .15s, background .2s, opacity .2s; }
 .btn:active { transform: scale(.97); }
 .btn.primary { background: var(--accent); color: #fff; }
@@ -549,3 +550,14 @@ html.a11y-contrast .quote blockquote { color: #fff !important; }
 .gate { overflow-y: auto; }
 .gate-col .gate-card { width: 100%; box-sizing: border-box; }
 .gate-col .quote { margin: 0; max-width: none; background: rgba(255, 255, 255, .85); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+
+/* Official console on phones: keep everything inside the screen */
+@media (max-width: 640px) {
+  body:not(.citizen) .topbar { flex-wrap: wrap; }
+  .controls { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .controls select { min-width: 0; max-width: 100%; }
+  #city { flex: 1 1 140px; }
+  .filters { display: flex; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .filters button { flex: none; }
+}
+@media (max-width: 440px) { .yesno .btn { font-size: 1.02rem; padding: 14px 10px; line-height: 1.3; } }

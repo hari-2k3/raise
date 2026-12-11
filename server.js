@@ -344,14 +344,13 @@ const routes = {
   'GET /api/health': async () => ({ ok: true })
 };
 
-function servePhoto(res, pathname) {
+async function servePhoto(res, pathname) {
   const file = path.basename(pathname);
-  fs.readFile(path.join(store.PHOTO_DIR, file), (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    const ext = path.extname(file);
-    res.writeHead(200, { 'Content-Type': ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'max-age=86400' });
-    res.end(data);
-  });
+  const data = await store.getPhoto(file);
+  if (!data) { res.writeHead(404); return res.end('Not found'); }
+  const ext = path.extname(file);
+  res.writeHead(200, { 'Content-Type': ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg', 'Cache-Control': 'max-age=86400' });
+  res.end(data);
 }
 
 function serveStatic(req, res, pathname) {

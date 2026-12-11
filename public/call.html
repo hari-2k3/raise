@@ -3,59 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1a33">
+  <meta name="theme-color" content="#1b2a35">
   <title>Call Raise · Just say your problem</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='23' fill='%230b2a5b'/><rect x='19' y='11' width='10' height='17' rx='5' fill='white'/></svg>">
   <link rel="stylesheet" href="/style.css">
   <style>
-    body.callpage { background: #0b1a33; color: #fff; min-height: 100vh; }
+    body.callpage { background: #1b2a35; color: #fff; min-height: 100vh; }
     .callpage .tricolour { position: static; }
     .cwrap { max-width: 440px; margin: 0 auto; padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 12px; }
     .ctop { display: flex; align-items: center; justify-content: space-between; }
-    .ctop a { color: #9db8ec; font-weight: 600; }
+    .ctop a { color: #c9d3dc; font-weight: 600; }
     .ctop b { font-size: 1.05rem; letter-spacing: -.01em; }
     .who { text-align: center; padding: 6px 0 2px; }
-    .avatar { width: 68px; height: 68px; border-radius: 50%; background: #11306a; margin: 0 auto 10px; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(47,111,222,.18); }
+    .avatar { width: 68px; height: 68px; border-radius: 50%; background: #11306a; margin: 0 auto 10px; display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(245,35,89,.18); }
     .avatar.live { animation: pulse 1.8s infinite; }
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,199,89,.45); } 70% { box-shadow: 0 0 0 16px rgba(52,199,89,0); } 100% { box-shadow: 0 0 0 0 rgba(52,199,89,0); } }
     .who h1 { margin: 0; font-size: 1.5rem; }
-    .state { color: #9db8ec; font-size: .95rem; min-height: 1.4em; margin-top: 2px; }
+    .state { color: #c9d3dc; font-size: .95rem; min-height: 1.4em; margin-top: 2px; }
     .log { background: rgba(255,255,255,.06); border-radius: 22px; padding: 14px; height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth; }
-    .log .empty { margin: auto; color: #9db8ec; text-align: center; font-size: .95rem; padding: 0 16px; }
+    .log .empty { margin: auto; color: #c9d3dc; text-align: center; font-size: .95rem; padding: 0 16px; }
     .bub { max-width: 86%; padding: 10px 13px; border-radius: 18px; font-size: 1rem; line-height: 1.4; }
-    .bub.raise { background: #1b3a73; align-self: flex-start; border-bottom-left-radius: 6px; }
-    .bub.me { background: #2f6fde; align-self: flex-end; border-bottom-right-radius: 6px; }
+    .bub.raise { background: #253844; align-self: flex-start; border-bottom-left-radius: 6px; }
+    .bub.me { background: #f52359; align-self: flex-end; border-bottom-right-radius: 6px; }
     .bub.key { background: #34c759; color: #04210e; align-self: flex-end; font-weight: 700; border-bottom-right-radius: 6px; }
-    .bub.sys { align-self: center; background: transparent; color: #9db8ec; font-size: .85rem; }
+    .bub.sys { align-self: center; background: transparent; color: #c9d3dc; font-size: .85rem; }
     .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; opacity: .45; pointer-events: none; transition: opacity .2s; }
     .pad.on { opacity: 1; pointer-events: auto; }
     .pad button { border: 0; border-radius: 18px; padding: 10px 0; font-size: 1.4rem; font-weight: 600; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
     .pad button:active { background: rgba(255,255,255,.22); }
-    .pad small { display: block; font-size: .6rem; color: #9db8ec; letter-spacing: .08em; font-weight: 600; }
+    .pad small { display: block; font-size: .6rem; color: #c9d3dc; letter-spacing: .08em; font-weight: 600; }
     .row { display: flex; gap: 10px; align-items: stretch; }
     .row input { flex: 1; background: rgba(255,255,255,.1); color: #fff; box-shadow: none; }
-    .row input::placeholder { color: #9db8ec; }
+    .row input::placeholder { color: #c9d3dc; }
     .cbtn { border: 0; border-radius: 999px; font-weight: 700; font-size: 1.05rem; padding: 15px 22px; cursor: pointer; color: #fff; }
     .cbtn.call { background: #34c759; color: #04210e; flex: 1; }
     .cbtn.end { background: #ff3b30; flex: 1; }
-    .cbtn.mic { background: #2f6fde; }
+    .cbtn.mic { background: #f52359; }
     .cbtn.mic.live { background: #ff9500; color: #2b1800; }
     .cbtn.send { background: rgba(255,255,255,.14); }
-    .note { color: #9db8ec; font-size: .85rem; text-align: center; line-height: 1.4; }
+    .note { color: #c9d3dc; font-size: .85rem; text-align: center; line-height: 1.4; }
     .hidden { display: none !important; }
     .setup { background: rgba(255,255,255,.06); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
-    .setup label { display: grid; gap: 3px; font-size: .78rem; color: #9db8ec; }
-    .setup select, .setup input { background: #101f3d; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .92rem; }
+    .setup label { display: grid; gap: 3px; font-size: .78rem; color: #c9d3dc; }
+    .setup select, .setup input { background: #253844; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .92rem; }
     .inbox { display: grid; gap: 8px; }
     .msg { background: #fff; color: #10203f; border-radius: 14px; padding: 10px 12px; font-size: .88rem; line-height: 1.4; }
-    .msg b { display: block; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: #5a6b8c; margin-bottom: 3px; }
-    .msg a { color: #1d56c9; word-break: break-all; }
+    .msg b { display: block; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; color: #8796a3; margin-bottom: 3px; }
+    .msg a { color: #c51b49; word-break: break-all; }
   </style>
 </head>
 <body class="callpage">
   <div class="tricolour"></div>
   <main class="cwrap">
-    <div class="ctop"><a href="/">← Raise app</a><b translate="no">Call Raise</b><span style="width:70px"></span></div>
+    <div class="ctop"><a class="call-back" href="/">← Raise app</a><b translate="no">Call Raise</b><span style="width:70px"></span></div>
 
     <section class="who">
       <div class="avatar" id="avatar">

@@ -748,7 +748,7 @@
     sorted.forEach(c => all.appendChild(caseCard(c)));
     if (S.view === 'detail') renderDetail();
     // Opened from the SMS link (/?case=RA-1034): go straight to that complaint once signed in.
-    if (S.pendingCase && S.complaints.some(c => c.id === S.pendingCase)) { const id = S.pendingCase; S.pendingCase = null; openDetail(id); }
+    if (S.pendingCase && S.complaints.some(c => c.id === S.pendingCase)) { const id = S.pendingCase; S.pendingCase = null; try { history.replaceState(null, '', location.pathname); } catch (_) {} openDetail(id); }
   }
 
   // ---------- Easy mode (accessibility) ----------

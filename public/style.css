@@ -751,3 +751,19 @@ html[lang=ta] .login-intro h1, html[lang=ta] .login-intro h2 { letter-spacing: 0
 .brief { background: linear-gradient(135deg, #253844, #1b2a35); }
 .ward { background: rgba(197, 27, 73, calc(.05 + var(--heat) * .8)); }
 .live { color: var(--accent); }
+
+/* ===== QC fixes ===== */
+/* Small phones: keep the whole top bar on screen (bell + accessibility stay visible) */
+@media (max-width: 380px) {
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .top-right { gap: 6px; }
+  .lang-pill { padding: 0 2px 0 9px; gap: 4px; }
+  .lang-pill svg { width: 14px; height: 14px; }
+  .lang-pill select { max-width: 82px; font-size: .85rem; padding-right: 4px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .brand .wordmark { font-size: 1.05rem; }
+}
+@media (max-width: 340px) { .brand .wordmark { display: none; } }
+/* Comfortable tap targets (at least ~44px tall) for small links */
+#offLoginBtn, #seeAll, #delAcc, #offSignOut, .call-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+.city-pill select { min-height: 40px; }

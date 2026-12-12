@@ -155,6 +155,7 @@
             ${c.source === 'call' ? '<span class="pill">📞 call</span>' : ''}
             ${c.confidence === 'low' ? '<span class="pill warn">check transcript</span>' : ''}
             ${c.photo ? '<span class="pill">📷 photo</span>' : ''}
+            ${c.appealPhoto ? '<span class="pill red">📷 appeal photo</span>' : ''}
             ${!c.duplicateOf && c.level ? `<span class="pill warn">⬆ ${esc(I18N.level(c.level, 'en'))}</span>` : ''}
             ${!c.duplicateOf && c.status !== 'resolved' && c.status !== 'awaiting_citizen' && c.dueAt ? dueLabel(c) : ''}
             ${c.forwards ? `<span class="pill">↪ forwarded from ${esc(I18N.dept(c.forwardHistory[0].from, 'en'))}</span>` : ''}
@@ -164,6 +165,7 @@
           </div>
           <p class="quote">“${esc(c.transcript)}”</p>
           ${c.photo ? `<a href="${esc(c.photo)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(c.photo)}" alt="Photo from citizen"></a>` : ''}
+          ${c.appealPhoto ? `<a href="${esc(c.appealPhoto)}" target="_blank" rel="noopener" title="Appeal photo: citizen says it is not fixed"><img class="thumb appeal" src="${esc(c.appealPhoto)}" alt="Appeal photo from citizen"></a>` : ''}
           <small class="muted">${esc(I18N.LANGS[c.lang] ? I18N.LANGS[c.lang].label : c.lang)} · ${ago(c.createdAt)} · ${esc(I18N.dept(c.department || c.category, 'en'))}${c.status === 'awaiting_citizen' && c.fixAskedAt ? ' · asked citizen ' + ago(c.fixAskedAt) : ''}</small>
         </div>
         <div class="row-actions">

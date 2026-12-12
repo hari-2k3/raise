@@ -173,6 +173,7 @@ const routes = {
   'POST /api/complaints/photo': async req => {
     const { id, phone, photo } = await readJson(req, 8 * 1024 * 1024);
     const c = store.attachPhoto(String(id || ''), String(phone || ''), photo);
+    if (c && c.locked) return [403, { error: 'Photos can only be added while filing, or for an appeal after saying it is not fixed.' }];
     if (!c) return [400, { error: 'Could not attach photo' }];
     return { complaint: c };
   },

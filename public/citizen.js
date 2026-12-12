@@ -46,7 +46,7 @@
   async function api(path, body) {
     const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'Request failed');
+    if (!r.ok) { const e = new Error(j.error || 'Request failed'); e.status = r.status; throw e; }
     return j;
   }
 
@@ -360,11 +360,11 @@
       try {
         await api('/api/complaints/photo', { id, phone: phone(), photo });
         S.photoPreview = { id, src: photo, state: 'done' };
-        toast(t('photoAdded'));
-        Voice.speak(t('photoAdded'), S.lang);
-      } catch (_) {
+        toast(t('appealPhotoAdded'));
+        Voice.speak(t('appealPhotoAdded'), S.lang);
+      } catch (err) {
         S.photoPreview = null;
-        toast(t('photoFailed'));
+        toast(err && err.status === 403 ? t('photoLocked') : t('photoFailed'));
       }
       renderMine();
     };
@@ -662,20 +662,41 @@
       q.querySelector('.no').onclick = () => send(false);
     }
     const ph = box.querySelector('.d-photo');
-    const addBtn = () => { const b = document.createElement('button'); b.className = 'btn soft block'; b.type = 'button'; b.textContent = '📷 ' + t('addPhotoLater'); b.onclick = () => addPhotoLater(c.id); return b; };
+    // Photos are added while filing. Afterwards the button stays but is locked, unless the citizen
+    // appealed ("No, not fixed" reopened it): then they can add one photo as proof.
+    const appealOpen = (c.reopens || 0) > 0 && !['resolved', 'awaiting_citizen'].includes(c.status);
     const pv = S.photoPreview && S.photoPreview.id === c.id ? S.photoPreview : null;
-    const src = pv ? pv.src : c.photo;
-    if (src) {
+    const addFig = (src, label, uploading) => {
       const fig = document.createElement('figure');
       fig.className = 'd-fig';
       const img = document.createElement('img');
-      img.className = 'd-img'; img.alt = t('photoLabel'); img.src = src;
+      img.className = 'd-img'; img.alt = label; img.src = src;
       fig.appendChild(img);
-      if (pv && pv.state === 'uploading') { const cap = document.createElement('figcaption'); cap.textContent = t('photoUploading'); fig.appendChild(cap); }
-      // A photo that can no longer be loaded: offer to add it again instead of a broken picture.
-      img.onerror = () => { ph.innerHTML = ''; const note = document.createElement('p'); note.className = 'muted'; note.textContent = t('photoMissing'); ph.appendChild(note); ph.appendChild(addBtn()); };
+      const cap = document.createElement('figcaption');
+      cap.textContent = uploading ? t('photoUploading') : label;
+      fig.appendChild(cap);
+      img.onerror = () => { fig.innerHTML = ''; const note = document.createElement('p'); note.className = 'muted'; note.textContent = t('photoMissing'); fig.appendChild(note); };
       ph.appendChild(fig);
-    } else ph.appendChild(addBtn());
+    };
+    if (c.photo) addFig(c.photo, t('photoLabel'));
+    if (pv) addFig(pv.src, t('appealPhotoLabel'), pv.state === 'uploading');
+    else if (c.appealPhoto) addFig(c.appealPhoto, t('appealPhotoLabel'));
+    if (appealOpen && !pv) {
+      const b = document.createElement('button');
+      b.className = 'btn soft block'; b.type = 'button';
+      b.textContent = '📷 ' + (c.appealPhoto ? t('appealPhotoReplace') : t('appealPhotoAdd'));
+      b.onclick = () => addPhotoLater(c.id);
+      ph.appendChild(b);
+    } else if (!appealOpen) {
+      const b = document.createElement('button');
+      b.className = 'btn block photo-locked'; b.type = 'button'; b.disabled = true;
+      b.setAttribute('aria-describedby', 'photoLockNote');
+      b.textContent = '🔒 ' + t('addPhotoLater');
+      const note = document.createElement('p');
+      note.className = 'photo-lock-note'; note.id = 'photoLockNote';
+      note.textContent = t('photoLocked');
+      ph.appendChild(b); ph.appendChild(note);
+    }
     box.querySelector('#dUpdate').onclick = async () => {
       await renderMine();
       const fresh = S.complaints.find(x => x.id === c.id) || c;

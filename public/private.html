@@ -84,7 +84,7 @@
         <div class="kv"><span>Past time limit</span><b>${c.stats.overdue}</b></div>
         <div class="kv"><span>Real complaints (pilot)</span><b>${c.pilot.filed}</b></div>
         <div class="kv"><span>Median time to file</span><b>${c.pilot.medianFileSec == null ? '—' : c.pilot.medianFileSec + ' s'}</b></div></div>`).join('');
-      $('messages').innerHTML = d.messages.length ? d.messages.map(m => `<div class="msg"><small>${esc(new Date(m.at).toLocaleString())} · ${esc(m.phone)} · ${esc(m.kind || m.channel)} · ${esc(m.status || '')}${m.error ? ' · <b style="color:#d70015">' + esc(m.error) + '</b>' : ''}</small><br>${esc(m.text)}</div>`).join('') : '<p class="muted">No messages yet.</p>';
+      $('messages').innerHTML = d.messages.length ? d.messages.map(m => `<div class="msg"><small>${esc(new Date(m.at).toLocaleString())} · ${esc(m.phone)} · ${esc(m.kind || m.channel)} · ${esc(m.status || '')}${m.error ? ' · <b style="color:#d70015">' + esc(m.error) + '</b>' : ''}</small><br>${m.link ? m.text.split('(LINK)').map(esc).join(`<a href="${esc(m.link)}" target="_blank" rel="noopener">(LINK)</a>`) : esc(m.text)}</div>`).join('') : '<p class="muted">No messages yet.</p>';
     }
     $('login').onsubmit = async e => {
       e.preventDefault(); $('err').textContent = '';

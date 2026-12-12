@@ -24,19 +24,39 @@
   };
 
   // ---------- Brief + questions ----------
+  function renderBrief(b) {
+    const el = $('briefText');
+    const p = b.points;
+    if (!p) { el.textContent = b.text; return; }
+    const items = (p.items || []).map(it => {
+      const up = typeof it.trend === 'number' && it.trend > 0;
+      return `<li><span class="bp-dot${up ? ' up' : ''}"></span><div><b>${esc(it.title)}</b>${it.meta ? `<small>${esc(it.meta)}</small>` : ''}</div></li>`;
+    }).join('');
+    const notes = (p.notes || []).map(n => `<span class="bp-note bp-${esc(n.kind)}">${n.kind === 'high' ? '⚠' : '📞'} ${esc(n.text)}</span>`).join('');
+    el.innerHTML = `<p class="bp-lead">${esc(p.lead)}</p>${items ? `<ul class="bp-list">${items}</ul>` : ''}${notes ? `<div class="bp-notes">${notes}</div>` : ''}`;
+  }
+
   async function playBrief() {
     const btn = $('playBrief');
     if (btn.dataset.playing === '1') { Voice.hush(); btn.dataset.playing = ''; btn.textContent = '▶ Play brief'; return; }
-    btn.textContent = '…';
+    btn.disabled = true;
+    const loader = AILoader.mount($('briefText'), {
+      title: 'Preparing your brief',
+      steps: ["Reading today's complaints…", 'Grouping them by area…', 'Checking urgency and callbacks…', 'Comparing with yesterday…', 'Writing your brief…']
+    });
     try {
       const b = await api(`/api/official/brief?city=${S.city}&lang=${S.lang}`);
-      $('briefText').textContent = b.text;
+      await loader.done();
+      renderBrief(b);
+      btn.disabled = false;
       btn.dataset.playing = '1';
       btn.textContent = '■ Stop';
       await Voice.speak(b.text, S.lang);
     } catch (err) {
+      loader.stop();
       $('briefText').textContent = 'Could not load the brief: ' + err.message;
     }
+    btn.disabled = false;
     btn.dataset.playing = '';
     btn.textContent = '▶ Play brief';
   }
@@ -44,12 +64,18 @@
   async function ask(question) {
     if (!question) return;
     $('askInput').value = question;
-    $('answer').textContent = '…';
+    const loader = AILoader.mount($('answer'), {
+      title: 'Finding the answer',
+      steps: ['Understanding your question…', 'Searching complaints…', 'Writing the answer…'],
+      min: 1000
+    });
     try {
       const a = await api('/api/official/ask', { question, city: S.city, lang: S.lang });
+      await loader.done();
       $('answer').textContent = a.text;
       await Voice.speak(a.text, a.engine === 'llm' ? S.lang : 'en');
     } catch (err) {
+      loader.stop();
       $('answer').textContent = 'Could not answer: ' + err.message;
     }
   }

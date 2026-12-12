@@ -156,6 +156,9 @@
             ${c.confidence === 'low' ? '<span class="pill warn">check transcript</span>' : ''}
             ${c.photo ? '<span class="pill">📷 photo</span>' : ''}
             ${c.appealPhoto ? '<span class="pill red">📷 appeal photo</span>' : ''}
+            ${c.location ? `<a class="pill" href="https://www.google.com/maps?q=${encodeURIComponent(c.location.lat + ',' + c.location.lng)}" target="_blank" rel="noopener" title="Approximate location shared by the citizen">📍 within ~${esc(c.location.accuracy || 110)} m${c.location.road ? ' · ' + esc(c.location.road) : ''}</a>` : ''}
+            ${c.landmark ? `<span class="pill">🏁 near ${esc(c.landmark)}</span>` : ''}
+            ${c.roadOwner && c.roadOwner.matched ? `<span class="pill" title="Raise picked the department from the road name. Forward if this is wrong.">🛣 ${esc(c.roadOwner.road)} → ${esc(I18N.dept(c.roadOwner.dept, 'en'))}</span>` : ''}
             ${!c.duplicateOf && c.level ? `<span class="pill warn">⬆ ${esc(I18N.level(c.level, 'en'))}</span>` : ''}
             ${!c.duplicateOf && c.status !== 'resolved' && c.status !== 'awaiting_citizen' && c.dueAt ? dueLabel(c) : ''}
             ${c.forwards ? `<span class="pill">↪ forwarded from ${esc(I18N.dept(c.forwardHistory[0].from, 'en'))}</span>` : ''}

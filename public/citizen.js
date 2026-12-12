@@ -158,6 +158,7 @@
     Voice.abort();
     Voice.hush();
     ['readback', 'done', 'callback'].forEach(id => show(id, false));
+    S.loc = null; if ($('locInfo')) $('locInfo').classList.add('hidden'); if ($('locAsk')) show('locAsk', false);
     setHeard('');
     micState('idle');
     setStatus(t('tapToSpeak'));
@@ -237,6 +238,7 @@
 
     if (a.noSpeech) return fail('noSpeech', purpose);
     if (a.notUnderstood) return fail('notComplaint', purpose);
+    show('locAsk', Boolean(a.needsLocation));
     if (a.needsLocation) {
       S.stage = 'location';
       await say(t('askLocation'));
@@ -305,8 +307,60 @@
     });
     $('question').textContent = t('isCorrect');
     $('yesNoHint').textContent = '';
+    showLocInfo();
     show('readback', true);
     show('done', false);
+  }
+
+  // ---------- Approximate location (optional) ----------
+  // The browser asks the citizen first. We keep only a rounded position (~100 m), the area and the road name.
+  function showLocInfo() {
+    const el = $('locInfo');
+    if (!S.loc) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.textContent = t('locFound', { place: S.loc.place ? localArea(S.city || 'chennai', S.loc.area || S.loc.place) || S.loc.place : '—', road: S.loc.road ? ', ' + S.loc.road : '', m: S.loc.accuracy });
+  }
+  // Ask the browser for the position, then turn it into area + road on the server.
+  function getLoc() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('unsupported'));
+      navigator.geolocation.getCurrentPosition(async pos => {
+        try {
+          const r = await api('/api/locate', { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, city: S.city });
+          if (!r.ok) throw new Error('no');
+          resolve(r);
+        } catch (e) { reject(e); }
+      }, err => reject(Object.assign(new Error('geo'), { code: err && err.code })), { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+    });
+  }
+  function initLocation() {
+    // In the read-back card: add or correct the area.
+    $('locBtn').onclick = async () => {
+      const el = $('locInfo');
+      el.textContent = t('locating'); el.classList.remove('hidden');
+      $('locBtn').disabled = true;
+      try {
+        const r = await getLoc();
+        S.loc = r;
+        if (S.analysis && S.analysis.issues && r.area) S.analysis.issues.forEach(i => { if (!i.area || i.area === 'Unknown area' || (r.areaMatched && !localArea(S.city || 'chennai', i.area))) i.area = r.area; });
+        if (S.analysis && S.analysis.issues) showReadback(S.analysis);
+        showLocInfo();
+      } catch (e) { el.textContent = e && e.code === 1 ? t('locDenied') : t('locFailed'); }
+      $('locBtn').disabled = false;
+    };
+    // When Raise asks "which area?": one tap answers it.
+    $('locAsk').onclick = async () => {
+      $('locAsk').disabled = true;
+      setStatus(t('locating'));
+      try {
+        const r = await getLoc();
+        S.loc = r;
+        show('locAsk', false);
+        Voice.stop && Voice.stop();
+        await processText(r.area || r.place || '', 'location');
+      } catch (e) { setStatus(e && e.code === 1 ? t('locDenied') : t('locFailed')); }
+      $('locAsk').disabled = false;
+    };
   }
 
   // ---------- Photo (optional) ----------
@@ -406,7 +460,7 @@
       const res = await api('/api/complaints', {
         phone: phone(), lang: S.lang, city: S.city, transcript: S.text,
         issues: S.analysis.issues, confidence: S.analysis.confidence, engine: S.analysis.engine,
-        photo: S.photo || undefined, fileMs: S.flowStart ? Date.now() - S.flowStart : undefined
+        photo: S.photo || undefined, fileMs: S.flowStart ? Date.now() - S.flowStart : undefined, location: S.loc || undefined
       });
       if (flow !== S.flow) return;
       micState('idle');
@@ -920,6 +974,7 @@
     initA11y();
     S.pendingCase = new URLSearchParams(location.search).get('case');
     initViews();
+    initLocation();
     initNotif();
     initLogin();
     $('mic').onclick = e => { e.stopPropagation(); onMic(); };

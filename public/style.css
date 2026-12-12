@@ -773,3 +773,9 @@ figure.quote figcaption { color: var(--accent-2); }
 .photo-lock-note { margin: 8px 2px 0; font-size: .84rem; line-height: 1.45; color: var(--muted); }
 .d-fig { margin: 0 0 12px; }
 .thumb.appeal { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.loc-row { margin: 10px 0 4px; }
+.loc-info { margin: 8px 2px 0; font-size: .86rem; color: var(--muted); line-height: 1.45; }
+.loc-info.hidden { display: none; }
+.loc-ask { margin: 10px auto 0; display: inline-flex; }
+.loc-ask.hidden { display: none; }

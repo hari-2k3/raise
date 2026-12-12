@@ -99,8 +99,13 @@ const routes = {
     return analyze({ text, lang: validLang(lang), city: validCity(city), previous: previous || null });
   },
 
+  // Approximate location (citizen taps "Use my location"): rounded to ~100 m, turned into area + road name.
+  'POST /api/locate': async req => {
+    const { lat, lng, accuracy, city } = await readJson(req);
+    return require('./lib/locate').locate({ lat, lng, accuracy, city: validCity(city) });
+  },
   'POST /api/complaints': async req => {
-    const { phone, lang: rawLang, city: rawCity, transcript, issues, confidence, engine, photo: photoData, fileMs } = await readJson(req, 8 * 1024 * 1024);
+    const { phone, lang: rawLang, city: rawCity, transcript, issues, confidence, engine, photo: photoData, fileMs, location: rawLoc } = await readJson(req, 8 * 1024 * 1024);
     const lang = validLang(rawLang);
     const city = validCity(rawCity);
     if (!Array.isArray(issues) || issues.length === 0) return [400, { error: 'issues required' }];
@@ -114,12 +119,22 @@ const routes = {
         summary: String(issue.summary || '').slice(0, 200)
       };
       clean.department = clean.category;
+      // Shared location: fills a missing area, keeps a rounded position, and its road name helps find the road owner.
+      const loc = rawLoc && Number.isFinite(Number(rawLoc.lat)) ? { lat: Number(rawLoc.lat), lng: Number(rawLoc.lng), accuracy: Number(rawLoc.accuracy) || null, road: rawLoc.road ? String(rawLoc.road).slice(0, 80) : null, place: rawLoc.place ? String(rawLoc.place).slice(0, 80) : null } : null;
+      if (loc) {
+        const { round } = require('./lib/locate');
+        loc.lat = round(loc.lat); loc.lng = round(loc.lng);
+        if ((!issue.area || clean.area === 'Unknown area') && rawLoc.area) clean.area = String(rawLoc.area).slice(0, 80);
+        clean.location = loc;
+      }
+      const owner = require('./lib/roads').roadOwner({ text: transcript, road: loc && loc.road, area: clean.area, city });
+      if (clean.category === 'roads' && owner) { clean.department = owner.dept; clean.roadOwner = owner; }
       const { complaint, duplicateOf } = store.addComplaint({
         phone: String(phone || 'guest').slice(0, 20), lang, city, issue: clean,
         transcript: String(transcript || '').slice(0, 2000), confidence, source: 'app', engine, photo,
         fileMs: Number(fileMs) > 0 && Number(fileMs) < 3600000 ? Number(fileMs) : null
       });
-      return { id: complaint.id, category: complaint.category, department: I18N.dept(complaint.category, lang), duplicateOf };
+      return { id: complaint.id, category: complaint.category, department: I18N.dept(complaint.department || complaint.category, lang), duplicateOf };
     });
     const parts = [];
     for (const c of created) {

@@ -827,3 +827,13 @@ figure.quote figcaption { color: var(--accent-2); }
   .ai-globe { width: 64px !important; height: 64px !important; }
   .ai-steps li { gap: 10px; font-size: .78rem; white-space: normal; line-height: 1.25; }
 }
+
+/* Brief points: compact single lines, no boxes */
+.bp-lead { margin: 0 0 8px; }
+.bp-list { list-style: none; margin: 0 0 14px; padding: 0; display: block; }
+.bp-list li { position: relative; display: block; padding: 3px 0 3px 18px; background: none; box-shadow: none; border-radius: 0; line-height: 1.45; }
+.bp-list li::before { content: ''; position: absolute; left: 2px; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: #8fa3b3; }
+.bp-list li.up::before, .bp-list li.bp-high::before { background: #f52359; }
+.bp-list b { display: inline; font-size: inherit; font-weight: 600; color: #fff; }
+.bp-list span { color: #b6c0c8; }
+.bp-list li.bp-high, .bp-list li.bp-cb { color: #d9e1e7; }

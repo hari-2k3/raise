@@ -30,10 +30,10 @@
     if (!p) { el.textContent = b.text; return; }
     const items = (p.items || []).map(it => {
       const up = typeof it.trend === 'number' && it.trend > 0;
-      return `<li><span class="bp-dot${up ? ' up' : ''}"></span><div><b>${esc(it.title)}</b>${it.meta ? `<small>${esc(it.meta)}</small>` : ''}</div></li>`;
+      return `<li${up ? ' class="up"' : ''}><b>${esc(it.title)}</b>${it.meta ? ` <span>— ${esc(it.meta)}</span>` : ''}</li>`;
     }).join('');
-    const notes = (p.notes || []).map(n => `<span class="bp-note bp-${esc(n.kind)}">${n.kind === 'high' ? '⚠' : '📞'} ${esc(n.text)}</span>`).join('');
-    el.innerHTML = `<p class="bp-lead">${esc(p.lead)}</p>${items ? `<ul class="bp-list">${items}</ul>` : ''}${notes ? `<div class="bp-notes">${notes}</div>` : ''}`;
+    const notes = (p.notes || []).map(n => `<li class="bp-${esc(n.kind)}">${esc(n.text)}</li>`).join('');
+    el.innerHTML = `<p class="bp-lead">${esc(p.lead)}</p>${items || notes ? `<ul class="bp-list">${items}${notes}</ul>` : ''}`;
   }
 
   async function playBrief() {

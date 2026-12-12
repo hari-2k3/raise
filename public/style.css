@@ -893,3 +893,9 @@ select::-ms-expand { display: none; }
   .filters button { flex: none; background: var(--fill); padding: 7px 12px; font-size: .84rem; }
   .filters button.active { background: var(--navy, #253844); color: #fff; box-shadow: none; }
 }
+/* Official sign-out icon (label shows on hover) */
+.logout-btn { position: relative; width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 12px; background: var(--surface); color: var(--navy, #253844); box-shadow: inset 0 0 0 1px var(--hair); border: 0; cursor: pointer; flex: none; transition: background .15s, color .15s; }
+.logout-btn:hover, .logout-btn:focus-visible { background: var(--blush, #fbe7ee); color: var(--accent, #c51b49); box-shadow: none; }
+.logout-btn::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; padding: 5px 10px; border-radius: 8px; background: var(--navy, #253844); color: #fff; font-size: .78rem; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity .15s, transform .15s; z-index: 20; }
+.logout-btn:hover::after, .logout-btn:focus-visible::after { opacity: 1; transform: none; }
+.logout-btn.hidden { display: none; }

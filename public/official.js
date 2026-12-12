@@ -70,7 +70,7 @@
     btn.textContent = '▶ Play brief';
   }
 
-  async function ask(question) {
+  async function ask(question, byVoice) {
     if (!question) return;
     $('askInput').value = question;
     const loader = AILoader.mount($('answer'), {
@@ -82,7 +82,7 @@
       const a = await api('/api/official/ask', { question, city: S.city, lang: S.lang });
       await loader.done();
       $('answer').textContent = a.text;
-      await Voice.speak(a.text, a.engine === 'llm' ? S.lang : 'en');
+      if (byVoice) await Voice.speak(a.text, a.engine === 'llm' ? S.lang : 'en'); // typed question: answer on screen only
     } catch (err) {
       loader.stop();
       $('answer').textContent = 'Could not answer: ' + err.message;
@@ -99,7 +99,7 @@
     mic.dataset.state = 'idle';
     if (r.error === 'mic-blocked') { $('answer').textContent = 'Microphone is blocked. Allow it, or type the question.'; return; }
     if (!r.transcript) { $('answer').textContent = "I didn't hear a question. Tap the mic and ask again."; return; }
-    ask(r.transcript);
+    ask(r.transcript, true);
   }
 
   // ---------- Rendering ----------
@@ -341,6 +341,7 @@
   function initGate() {
     const signedIn = store.get('raise.official') === '1';
     document.getElementById('gate').classList.toggle('hidden', signedIn);
+    $('offLogout').classList.toggle('hidden', !signedIn);
     $('gateForm').onsubmit = async e => {
       e.preventDefault();
       $('gErr').textContent = '';
@@ -348,9 +349,12 @@
         await api('/api/official/login', { user: $('gUser').value, password: $('gPass').value });
         store.set('raise.official', '1');
         $('gate').classList.add('hidden');
+        $('offLogout').classList.remove('hidden');
       } catch (_) { $('gErr').textContent = 'Wrong user ID or password.'; }
     };
-    $('offSignOut').onclick = e => { e.preventDefault(); store.set('raise.official', ''); location.href = '/'; };
+    const signOut = e => { e.preventDefault(); Voice.hush && Voice.hush(); store.set('raise.official', ''); location.href = '/'; };
+    $('offSignOut').onclick = signOut;
+    $('offLogout').onclick = signOut;
   }
 
   async function init() {

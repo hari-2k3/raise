@@ -899,3 +899,5 @@ select::-ms-expand { display: none; }
 .logout-btn::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; padding: 5px 10px; border-radius: 8px; background: var(--navy, #253844); color: #fff; font-size: .78rem; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity .15s, transform .15s; z-index: 20; }
 .logout-btn:hover::after, .logout-btn:focus-visible::after { opacity: 1; transform: none; }
 .logout-btn.hidden { display: none; }
+.bp-list li.bp-ai::before { background: #a78bfa; }
+.bp-list b.bp-ai { color: #c4b5fd; font-weight: 700; font-size: .82em; text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }

@@ -41,7 +41,7 @@
       const up = typeof it.trend === 'number' && it.trend > 0;
       return `<li${up ? ' class="up"' : ''}><b>${esc(it.title)}</b>${it.meta ? ` <span>— ${esc(it.meta)}</span>` : ''}</li>`;
     }).join('');
-    const notes = (p.notes || []).map(n => `<li class="bp-${esc(n.kind)}">${esc(n.text)}</li>`).join('');
+    const notes = (p.notes || []).map(n => `<li class="bp-${esc(n.kind)}">${n.kind === 'ai' ? '<b class="bp-ai">AI suggests</b> ' : ''}${esc(n.text)}</li>`).join('');
     el.innerHTML = `<p class="bp-lead">${esc(p.lead)}</p>${items || notes ? `<ul class="bp-list">${items}${notes}</ul>` : ''}`;
   }
 

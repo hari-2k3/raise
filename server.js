@@ -417,7 +417,15 @@ async function handleTwilio(req, res, url) {
   res.end(call.toTwiML(out, '/api/call/twilio'));
 }
 
+// Browser permissions: only our own pages may use location, camera and microphone; everything else is off.
+const SECURITY_HEADERS = {
+  'Permissions-Policy': 'geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), serial=()',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN'
+};
 const server = http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   // On Vercel every request is rewritten to /api/index?__p=<original path> (see vercel.json),
   // because the function would otherwise see its own path instead of the one the browser asked for.
   const first = new URL(req.url, 'http://localhost');

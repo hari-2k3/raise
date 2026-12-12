@@ -124,6 +124,7 @@
     renderLangs();
     $('tagline').textContent = t('tagline');
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
     if (S.stage === 'idle') setStatus(t('tapToSpeak'));
     if (S.user) $('hello').textContent = t('hello', { name: S.user.name });
     renderMine();
@@ -916,19 +917,21 @@
       $('loginError').textContent = '';
       try {
         if (!otpSent) {
-          await api('/api/login/otp', { aadhaar: $('aadhaarInput').value.trim() });
+          await api('/api/login/otp', { mobile: $('mobileInput').value.trim() });
           otpSent = true;
           show('otpField', true);
-          $('otpInput').value = '000000';
+          $('otpInput').value = '';
+          $('mobileInput').readOnly = true;
+          setTimeout(() => $('otpInput').focus(), 50);
           $('loginBtn').textContent = t('cont');
           $('loginBtn').dataset.t = 'cont';
           toast(t('otpToast'));
         } else {
-          const r = await api('/api/login', { method: 'aadhaar', aadhaar: $('aadhaarInput').value.trim(), otp: $('otpInput').value.trim(), mobile: $('mobileInput').value.trim() });
+          const r = await api('/api/login', { method: 'mobile', name: $('nameInput').value.trim(), otp: $('otpInput').value.trim(), mobile: $('mobileInput').value.trim() });
           signedIn(r.user);
           if (r.upgraded) toast(t('verifiedToast'));
         }
-      } catch (err) { $('loginError').textContent = t('badLogin'); }
+      } catch (err) { $('loginError').textContent = !otpSent ? t('badMobile') : t('badOtp'); }
     };
     // Official login: a 5-second "redirecting" card (with ✕ to cancel), then the Command Centre sign-in page.
     let redirTimer = null;
@@ -956,7 +959,7 @@
       S.user = null;
       otpSent = false;
       show('otpField', false);
-      $('aadhaarInput').value = 'test'; $('otpInput').value = '';
+      $('otpInput').value = ''; $('mobileInput').readOnly = false;
       $('loginBtn').textContent = t('getOtp'); $('loginBtn').dataset.t = 'getOtp';
       resetFlow();
       showView();

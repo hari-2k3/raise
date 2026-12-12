@@ -48,19 +48,19 @@
       <button class="btn dark block" id="digiBtn" type="button"><span data-t="digilocker">Continue with DigiLocker</span></button>
       <div class="divider"><span data-t="or">or</span></div>
       <form id="loginForm" class="stack">
-        <label class="field"><span data-t="mobile">Mobile number</span>
-          <input id="mobileInput" inputmode="tel" autocomplete="tel" placeholder="98765 43210" maxlength="14" value="9876543210">
+        <label class="field"><span data-t="yourName">Your name (optional)</span>
+          <input id="nameInput" autocomplete="name" maxlength="40" data-tp="namePh" placeholder="e.g. Priya">
         </label>
-        <label class="field"><span data-t="aadhaar">Aadhaar number</span>
-          <input id="aadhaarInput" value="test" autocomplete="off" placeholder="XXXX XXXX XXXX" maxlength="14">
+        <label class="field"><span data-t="mobile">Mobile number</span>
+          <input id="mobileInput" type="tel" inputmode="numeric" autocomplete="tel" placeholder="98765 43210" maxlength="14">
         </label>
         <label class="field hidden" id="otpField"><span data-t="otp">OTP</span>
-          <input id="otpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+          <input id="otpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+          <small class="otp-hint" data-t="otpHint">Demo: please use OTP 000000</small>
         </label>
         <button class="btn primary block" id="loginBtn" type="submit" data-t="getOtp">Get OTP</button>
       </form>
       <p class="error" id="loginError" role="alert"></p>
-      <p class="demo-hint" translate="no">Demo · Aadhaar <b>test</b> · OTP <b>000000</b></p>
       <div class="off-login"><button class="link" id="offLoginBtn" type="button" translate="no">🔒 Official login</button></div>
     </section>
   </main>

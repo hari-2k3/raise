@@ -196,14 +196,29 @@ const routes = {
   // DEMO sign-in. Real Aadhaar OTP / DigiLocker needs a licensed partner (UIDAI AUA/KUA, DigiLocker partner API).
   // Demo values: Aadhaar "test", OTP "60". The Aadhaar number is never stored.
   'POST /api/login/otp': async req => {
-    const { aadhaar } = await readJson(req);
+    const { aadhaar, mobile } = await readJson(req);
+    if (mobile != null && aadhaar == null) {
+      const m = store.normPhone(mobile);
+      if (!/^\d{10}$/.test(m)) return [400, { error: 'Enter a 10-digit mobile number' }];
+      return { sent: true, to: 'XXXXXX' + m.slice(-4), demoOtp: '000000' };
+    }
     const a = String(aadhaar || '').replace(/\s/g, '').toLowerCase();
     if (a !== 'test' && !/^\d{12}$/.test(a)) return [400, { error: 'Invalid Aadhaar number' }];
     return { sent: true, to: 'XXXXXX0060' };
   },
   'POST /api/login': async req => {
-    const { method, aadhaar, otp, mobile } = await readJson(req);
+    const { method, aadhaar, otp, mobile, name } = await readJson(req);
     let user = null;
+    // Demo: any 10-digit mobile + OTP 000000. (Production: a real SMS OTP from the SMS provider.)
+    if (method === 'mobile') {
+      const m = store.normPhone(mobile);
+      if (!/^\d{10}$/.test(m)) return [400, { error: 'Enter a 10-digit mobile number' }];
+      if (String(otp || '').trim() !== '000000') return [401, { error: 'Wrong OTP' }];
+      const nm = String(name || '').replace(/[<>]/g, '').trim().slice(0, 40) || 'Citizen';
+      user = { id: m, phone: m, name: nm, via: 'Mobile OTP (demo)' };
+      const upgraded = store.registerCitizen({ phone: m, name: nm, via: user.via });
+      return { user, upgraded };
+    }
     if (method === 'digilocker') user = { id: 'citizen-demo', name: 'Demo Citizen', via: 'DigiLocker (demo)' };
     else {
       const a = String(aadhaar || '').replace(/\s/g, '').toLowerCase();

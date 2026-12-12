@@ -368,6 +368,7 @@
       if (k === S.city) o.selected = true;
       sel.appendChild(o);
     });
+    const more = document.createElement('option'); more.disabled = true; more.value = ''; more.textContent = 'Other cities coming soon'; sel.appendChild(more);
     sel.onchange = () => { const c = S.config.cities[sel.value]; if (c && !c.live) { $('answer').textContent = c.name + ' is coming soon. Raise is live in Chennai for now.'; sel.value = S.city; return; } S.city = sel.value; S.area = null; $('areaChip').classList.add('hidden'); store.set('raise.off.city', S.city); S.firstLoad = true; S.seen.clear(); $('briefText').textContent = ''; $('answer').textContent = ''; load(); };
     $('lang').value = S.lang;
     $('lang').onchange = () => { S.lang = $('lang').value; store.set('raise.off.lang', S.lang); };

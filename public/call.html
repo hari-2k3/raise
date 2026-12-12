@@ -114,7 +114,7 @@
 
     fetch('/api/config').then(r => r.json()).then(c => {
       Voice.init(c);
-      $('toSel').innerHTML = Object.values(c.cities).map(v => `<option value="${v.helpline}"${v.live ? '' : ' disabled'}>${v.name} · ${v.live ? v.helpline : 'coming soon'}</option>`).join('');
+      $('toSel').innerHTML = Object.values(c.cities).map(v => `<option value="${v.helpline}"${v.live ? '' : ' disabled'}>${v.name} · ${v.live ? v.helpline : 'coming soon'}</option>`).join('') + '<option disabled>Other cities coming soon</option>';
       $('toSel').selectedIndex = Object.values(c.cities).findIndex(v => v.live);
     }).catch(() => {});
 

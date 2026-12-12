@@ -903,3 +903,6 @@ select::-ms-expand { display: none; }
 .bp-list b.bp-ai { color: #c4b5fd; font-weight: 700; font-size: .82em; text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
 .otp-hint { display: block; margin-top: 8px; font-size: .86rem; font-weight: 600; color: var(--accent, #c51b49); text-align: center; }
 #mobileInput[readonly] { opacity: .7; }
+.digi-note { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: #eef1ff; color: #2c3a8a; font-size: .9rem; line-height: 1.45; text-align: left; }
+.digi-note b { display: block; margin-bottom: 2px; color: #1f2b6e; }
+.digi-note.hidden { display: none; }

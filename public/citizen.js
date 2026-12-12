@@ -140,6 +140,10 @@
       if (key === S.city) o.selected = true;
       sel.appendChild(o);
     });
+    const more = document.createElement('option');
+    more.disabled = true; more.value = '';
+    more.textContent = S.lang === 'ta' ? 'மற்ற நகரங்கள் விரைவில்' : S.lang === 'hi' ? 'दूसरे शहर जल्द आ रहे हैं' : S.lang === 'bn' ? 'অন্য শহর শীঘ্রই আসছে' : 'Other cities coming soon';
+    sel.appendChild(more);
     // Only Chennai is built out for now; picking another city shows a friendly message and stays on Chennai.
     sel.onchange = () => {
       const c = S.config.cities[sel.value];
@@ -906,10 +910,12 @@
   }
   function initLogin() {
     try { S.user = JSON.parse(store.get('raise.user') || 'null'); } catch (_) { S.user = null; }
-    $('digiBtn').onclick = async () => {
+    // DigiLocker needs a licensed partner, so it is not switched on yet: show a short note and point to mobile sign-in.
+    $('digiBtn').onclick = () => {
       $('loginError').textContent = '';
-      try { const r = await api('/api/login', { method: 'digilocker', mobile: $('mobileInput').value.trim() }); signedIn(r.user); if (r.upgraded) toast(t('verifiedToast')); }
-      catch (err) { $('loginError').textContent = t('badLogin'); }
+      show('digiNote', true);
+      clearTimeout(S.digiT); S.digiT = setTimeout(() => show('digiNote', false), 7000);
+      $('mobileInput').focus();
     };
     let otpSent = false;
     $('loginForm').onsubmit = async e => {

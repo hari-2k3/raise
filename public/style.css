@@ -782,3 +782,13 @@ figure.quote figcaption { color: var(--accent-2); }
 
 /* City picker: custom arrow right after the city name */
 .city-pill select { -webkit-appearance: none; appearance: none; padding: 4px 13px 4px 1px; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%23c51b49' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 0 center; }
+
+/* Today's Brief header alignment */
+.brief-head { align-items: center; }
+.brief-head h2 { margin: 0; line-height: 1.2; }
+.brief-head .muted { margin: 6px 0 0; line-height: 1.4; }
+.brief .brief-head .btn.big { padding: 12px 22px; font-size: 1rem; flex-shrink: 0; }
+.brief-text { margin: 20px 0 18px; }
+@media (max-width: 560px) { .brief-head { align-items: flex-start; } .brief .brief-head .btn.big { width: 100%; } }
+.brief .answer:empty { display: none; }
+.brief .ask form { margin: 0; }

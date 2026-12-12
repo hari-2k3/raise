@@ -168,6 +168,7 @@
     if (S.filter === 'unverified') return list.filter(c => c.verifyState && c.verifyState !== 'verified' && c.status !== 'resolved');
     if (S.filter === 'resolved') return list.filter(c => c.status === 'resolved');
     if (S.filter === 'overdue') return list.filter(c => c.overdue);
+    if (S.filter === 'escalated') return list.filter(c => (c.level || 0) > 0 && !c.duplicateOf && c.status !== 'resolved'); // what the zonal officer / head of department sees
     if (S.filter === 'awaiting') return list.filter(c => c.status === 'awaiting_citizen' && !c.duplicateOf);
     return list;
   }
@@ -406,9 +407,6 @@
     $('city').addEventListener('change', () => fitSelect($('city')));
     $('lang').addEventListener('change', () => fitSelect($('lang')));
 
-    $('engine').textContent = S.config.llm
-      ? `Brief & answers: LLM (${S.config.llm}) · Voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser'}`
-      : `Demo mode — brief & answers: rule engine (LLM_API_KEY not set) · voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser built-in (SARVAM_API_KEY not set)'}`;
     await load();
     setInterval(load, 5000); // new citizen complaints appear live
   }

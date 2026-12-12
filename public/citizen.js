@@ -142,9 +142,23 @@
     // Only Chennai is built out for now; picking another city shows a friendly message and stays on Chennai.
     sel.onchange = () => {
       const c = S.config.cities[sel.value];
-      if (c && !c.live) { toast(t('comingSoon', { city: c.name })); sel.value = S.city; return; }
+      if (c && !c.live) { toast(t('comingSoon', { city: c.name })); sel.value = S.city; fitSelect(sel); return; }
       S.city = sel.value; store.set('raise.city', S.city);
+      fitSelect(sel);
     };
+    fitSelect(sel);
+  }
+
+  // A dropdown is as wide as its longest option ("Patna · coming soon"). Fit it to the chosen one,
+  // so the arrow sits right after the name.
+  function fitSelect(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt) return;
+    const cs = getComputedStyle(sel);
+    const ctx = (fitSelect.c || (fitSelect.c = document.createElement('canvas'))).getContext('2d');
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    sel.style.width = Math.ceil(ctx.measureText(opt.textContent).width + pad + 2) + 'px';
   }
 
   // ---------- Main flow ----------

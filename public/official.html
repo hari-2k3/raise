@@ -92,6 +92,20 @@
           <button data-f="all">All</button>
         </div>
       </div>
+      <div class="date-bar" id="dateBar">
+        <span class="date-label">Date</span>
+        <div class="filters" id="dateFilters">
+          <button data-d="today">Today</button>
+          <button data-d="7">Last 7 days</button>
+          <button data-d="30">Last 30 days</button>
+          <button data-d="all" class="active">All time</button>
+          <button data-d="custom">Custom</button>
+        </div>
+        <span class="date-custom hidden" id="dateCustom">
+          <input type="date" id="dateFrom" aria-label="From date"> <span class="muted">to</span> <input type="date" id="dateTo" aria-label="To date">
+        </span>
+        <span class="date-count mono" id="dateCount"></span>
+      </div>
       <div id="complaints"></div>
     </section>
 

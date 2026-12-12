@@ -23,6 +23,15 @@
     return h < 24 ? h + 'h ago' : Math.round(h / 24) + 'd ago';
   };
 
+  const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  // Size a <select> to its chosen option (browsers size it to the longest option, leaving a gap).
+  function fitSelect(sel) {
+    const o = sel.options[sel.selectedIndex]; if (!o) return;
+    const cs = getComputedStyle(sel), cv = fitSelect.c || (fitSelect.c = document.createElement('canvas').getContext('2d'));
+    cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    sel.style.width = Math.ceil(cv.measureText(o.text).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4) + 'px';
+  }
+
   // ---------- Brief + questions ----------
   function renderBrief(b) {
     const el = $('briefText');
@@ -162,16 +171,33 @@
     return list;
   }
 
+  // Date filter: Today / last 7 / last 30 / all time / custom from–to (local dates).
+  function inDate(c) {
+    const d = S.date || { mode: 'all' };
+    if (d.mode === 'all') return true;
+    const t = new Date(c.createdAt).getTime();
+    const startOfDay = x => { const z = new Date(x); z.setHours(0, 0, 0, 0); return z.getTime(); };
+    if (d.mode === 'today') return t >= startOfDay(Date.now());
+    if (d.mode === '7' || d.mode === '30') return t >= startOfDay(Date.now() - (Number(d.mode) - 1) * 864e5);
+    if (d.mode === 'custom') {
+      const from = d.from ? new Date(d.from + 'T00:00:00').getTime() : -Infinity;
+      const to = d.to ? new Date(d.to + 'T23:59:59.999').getTime() : Infinity;
+      return t >= from && t <= to;
+    }
+    return true;
+  }
+
   function renderComplaints(list) {
-    const rows = filtered(list);
-    if (!rows.length) { $('complaints').innerHTML = '<p class="muted">Nothing here.</p>'; return; }
+    const rows = filtered(list).filter(inDate);
+    $('dateCount').textContent = rows.length + (rows.length === 1 ? ' complaint' : ' complaints');
+    if (!rows.length) { $('complaints').innerHTML = '<p class="muted">Nothing here for these dates.</p>'; return; }
     $('complaints').innerHTML = rows.map(c => {
       const isNew = !S.firstLoad && !S.seen.has(c.id);
       return `
       <div class="row ${isNew ? 'flash' : ''} urgency-${c.urgency}">
         <span class="icon">${I18N.CATEGORY_ICONS[c.category] || '📢'}</span>
         <div class="row-body">
-          <div class="row-top"><b>${esc(c.id)}</b> · ${esc(I18N.cat(c.category, 'en'))} · ${esc(c.area)}${c.ward ? ' (Ward ' + c.ward + ')' : ''}
+          <div class="row-top"><b class="mono">${esc(c.id)}</b> · ${esc(I18N.cat(c.category, 'en'))} · ${esc(c.area)}${c.ward ? ' (Ward ' + c.ward + ')' : ''}
             ${c.urgency === 'high' ? '<span class="pill hot">urgent</span>' : ''}
             ${c.duplicateOf ? `<span class="pill">same as ${esc(c.duplicateOf)}</span>` : ''}
             ${c.supporters ? `<span class="pill">+${c.supporters} more citizens</span>` : ''}
@@ -338,6 +364,28 @@
         if (S.data) renderComplaints(S.data.complaints);
       };
     });
+    S.date = { mode: 'all' };
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    $('dateFrom').max = $('dateTo').max = today;
+    $('dateFilters').querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        $('dateFilters').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        S.date.mode = b.dataset.d;
+        show('dateCustom', S.date.mode === 'custom');
+        if (S.date.mode === 'custom' && !$('dateTo').value) { $('dateTo').value = today; S.date.to = today; }
+        if (S.data) renderComplaints(S.data.complaints);
+      };
+    });
+    ['dateFrom', 'dateTo'].forEach(id => { $(id).onchange = () => {
+      S.date.from = $('dateFrom').value; S.date.to = $('dateTo').value;
+      if (S.date.from && S.date.to && S.date.from > S.date.to) { S.date.to = S.date.from; $('dateTo').value = S.date.from; }
+      if (S.data) renderComplaints(S.data.complaints);
+    }; });
+    fitSelect($('city')); fitSelect($('lang'));
+    $('city').addEventListener('change', () => fitSelect($('city')));
+    $('lang').addEventListener('change', () => fitSelect($('lang')));
+
     $('engine').textContent = S.config.llm
       ? `Brief & answers: LLM (${S.config.llm}) · Voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser'}`
       : `Demo mode — brief & answers: rule engine (LLM_API_KEY not set) · voice: ${S.config.tts === 'sarvam' ? 'Sarvam AI' : 'browser built-in (SARVAM_API_KEY not set)'}`;

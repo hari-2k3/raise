@@ -83,7 +83,6 @@
         <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <button class="btn stop hidden" id="stopBtn" type="button"><span class="stop-sq" aria-hidden="true"></span><span data-t="stop">Stop</span></button>
         <p class="status" id="status" aria-live="polite"></p>
-        <button class="btn soft loc-ask hidden" id="locAsk" type="button">📍 <span data-t="useLocation">Use my location (approximate)</span></button>
         <p class="heard hidden" id="heard"></p>
       </div>
     </section>
@@ -101,7 +100,11 @@
         </div>
       </div>
       <div class="loc-row">
-        <button class="btn soft block" id="locBtn" type="button">📍 <span data-t="useLocation">Use my location (approximate)</span></button>
+        <button class="btn soft block" id="locBtn" type="button">📍 <span data-t="addLocation">Add location (optional)</span></button>
+        <div class="loc-added hidden" id="locAdded">
+          <span class="grow" id="locText"></span>
+          <button class="link danger" id="locRemove" type="button" data-t="removePhoto">Remove</button>
+        </div>
         <p class="loc-info hidden" id="locInfo"></p>
       </div>
       <p class="question" id="question"></p>

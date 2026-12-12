@@ -172,7 +172,7 @@
     Voice.abort();
     Voice.hush();
     ['readback', 'done', 'callback'].forEach(id => show(id, false));
-    S.loc = null; if ($('locInfo')) $('locInfo').classList.add('hidden'); if ($('locAsk')) show('locAsk', false);
+    S.loc = null; showLocInfo();
     setHeard('');
     micState('idle');
     setStatus(t('tapToSpeak'));
@@ -252,7 +252,6 @@
 
     if (a.noSpeech) return fail('noSpeech', purpose);
     if (a.notUnderstood) return fail('notComplaint', purpose);
-    show('locAsk', Boolean(a.needsLocation));
     if (a.needsLocation) {
       S.stage = 'location';
       await say(t('askLocation'));
@@ -329,10 +328,12 @@
   // ---------- Approximate location (optional) ----------
   // The browser asks the citizen first. We keep only a rounded position (~100 m), the area and the road name.
   function showLocInfo() {
-    const el = $('locInfo');
-    if (!S.loc) { el.classList.add('hidden'); return; }
-    el.classList.remove('hidden');
-    el.textContent = t('locFound', { place: S.loc.place ? localArea(S.city || 'chennai', S.loc.area || S.loc.place) || S.loc.place : '—', road: S.loc.road ? ', ' + S.loc.road : '', m: S.loc.accuracy });
+    // Location set: show it with a Remove link and hide the button. Not set: show the button.
+    const has = Boolean(S.loc);
+    show('locBtn', !has);
+    show('locAdded', has);
+    $('locInfo').classList.add('hidden');
+    if (has) $('locText').textContent = t('locFound', { place: S.loc.place ? localArea(S.city || 'chennai', S.loc.area || S.loc.place) || S.loc.place : '—', road: S.loc.road ? ', ' + S.loc.road : '', m: S.loc.accuracy });
   }
   // Ask the browser for the position, then turn it into area + road on the server.
   function getLoc() {
@@ -359,22 +360,10 @@
         if (S.analysis && S.analysis.issues && r.area) S.analysis.issues.forEach(i => { if (!i.area || i.area === 'Unknown area' || (r.areaMatched && !localArea(S.city || 'chennai', i.area))) i.area = r.area; });
         if (S.analysis && S.analysis.issues) showReadback(S.analysis);
         showLocInfo();
-      } catch (e) { el.textContent = e && e.code === 1 ? t('locDenied') : t('locFailed'); }
+      } catch (e) { el.classList.remove('hidden'); el.textContent = e && e.code === 1 ? t('locDenied') : t('locFailed'); }
       $('locBtn').disabled = false;
     };
-    // When Raise asks "which area?": one tap answers it.
-    $('locAsk').onclick = async () => {
-      $('locAsk').disabled = true;
-      setStatus(t('locating'));
-      try {
-        const r = await getLoc();
-        S.loc = r;
-        show('locAsk', false);
-        Voice.stop && Voice.stop();
-        await processText(r.area || r.place || '', 'location');
-      } catch (e) { setStatus(e && e.code === 1 ? t('locDenied') : t('locFailed')); }
-      $('locAsk').disabled = false;
-    };
+    $('locRemove').onclick = () => { S.loc = null; showLocInfo(); };
   }
 
   // ---------- Photo (optional) ----------

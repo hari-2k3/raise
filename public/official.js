@@ -105,14 +105,24 @@
   // ---------- Rendering ----------
   function renderStats(s) {
     const items = [
-      ['Open complaints', s.open, ''],
-      ['High urgency', s.high, 'hot'],
-      ['Past time limit', s.overdue, s.overdue ? 'hot' : ''],
-      ['Asked citizen: fixed?', s.awaiting, ''],
-      ['Reopened by citizen', s.reopened, s.reopened ? 'warn' : ''],
-      ['Waiting for callback', s.callbacks, s.callbacks ? 'warn' : '']
+      ['Open complaints', s.open, '', 'open'],
+      ['High urgency', s.high, 'hot', 'high'],
+      ['Past time limit', s.overdue, s.overdue ? 'hot' : '', 'overdue'],
+      ['Asked citizen: fixed?', s.awaiting, '', 'awaiting'],
+      ['Reopened by citizen', s.reopened, s.reopened ? 'warn' : '', 'reopened'],
+      ['Waiting for callback', s.callbacks, s.callbacks ? 'warn' : '', 'callbacks']
     ];
-    $('stats').innerHTML = items.map(([label, n, cls]) => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span></div>`).join('');
+    $('stats').innerHTML = items.map(([label, n, cls, go]) => `<button type="button" class="stat ${cls}" data-go="${go}" aria-label="${label}: ${n}. Show them"><b>${n}</b><span>${label}</span></button>`).join('');
+    $('stats').querySelectorAll('[data-go]').forEach(b => { b.onclick = () => goStat(b.dataset.go); });
+  }
+
+  // Tapping a number card jumps to the matching list.
+  function goStat(go) {
+    if (go === 'callbacks') { $('callbacks').previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    S.filter = go;
+    $('filters').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.f === go));
+    if (S.data) renderComplaints(S.data.complaints);
+    $('filters').closest('.list-head').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function trendLabel(g) {
@@ -168,6 +178,7 @@
     if (S.filter === 'unverified') return list.filter(c => c.verifyState && c.verifyState !== 'verified' && c.status !== 'resolved');
     if (S.filter === 'resolved') return list.filter(c => c.status === 'resolved');
     if (S.filter === 'overdue') return list.filter(c => c.overdue);
+    if (S.filter === 'reopened') return list.filter(c => c.reopens > 0 && c.status !== 'resolved');
     if (S.filter === 'escalated') return list.filter(c => (c.level || 0) > 0 && !c.duplicateOf && c.status !== 'resolved'); // what the zonal officer / head of department sees
     if (S.filter === 'awaiting') return list.filter(c => c.status === 'awaiting_citizen' && !c.duplicateOf);
     return list;

@@ -146,8 +146,9 @@
     $('wardmap').innerHTML = data.areas.map(a => {
       const n = counts[a.name] || 0;
       const heat = n / max;
-      return `<div class="ward" style="--heat:${heat.toFixed(2)}"><b>${n}</b><span>${esc(a.name)}</span><small>${a.ward ? 'Ward ' + a.ward : '&nbsp;'}</small></div>`;
+      return `<button type="button" class="ward${n ? '' : ' zero'}${S.area === a.name ? ' active' : ''}" data-area="${esc(a.name)}" style="--heat:${heat.toFixed(2)}" ${n ? `title="Show ${n} open complaint${n === 1 ? '' : 's'} in ${esc(a.name)}"` : 'disabled'}><b>${n}</b><span>${esc(a.name)}</span><small>${a.ward ? 'Ward ' + a.ward : '&nbsp;'}</small></button>`;
     }).join('');
+    $('wardmap').querySelectorAll('[data-area]').forEach(b => { b.onclick = () => setArea(S.area === b.dataset.area ? null : b.dataset.area, true); });
   }
 
   function renderCallbacks(list) {
@@ -187,8 +188,21 @@
     return true;
   }
 
+  // Ward map click: show only that area's complaints (tap again or × to clear).
+  function setArea(name, scroll) {
+    S.area = name || null;
+    $('areaChip').classList.toggle('hidden', !S.area);
+    $('areaChipName').textContent = S.area || '';
+    if (S.area && S.filter !== 'open' && S.filter !== 'all') {
+      S.filter = 'open';
+      $('filters').querySelectorAll('button').forEach(x => x.classList.toggle('active', x.dataset.f === 'open'));
+    }
+    if (S.data) { renderComplaints(S.data.complaints); renderWardMap(S.data); }
+    if (S.area && scroll) $('complaints').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function renderComplaints(list) {
-    const rows = filtered(list).filter(inDate);
+    const rows = filtered(list).filter(inDate).filter(c => !S.area || c.area === S.area);
     $('dateCount').textContent = rows.length + (rows.length === 1 ? ' complaint' : ' complaints');
     if (!rows.length) { $('complaints').innerHTML = '<p class="muted">Nothing here for these dates.</p>'; return; }
     $('complaints').innerHTML = rows.map(c => {
@@ -350,7 +364,7 @@
       if (k === S.city) o.selected = true;
       sel.appendChild(o);
     });
-    sel.onchange = () => { const c = S.config.cities[sel.value]; if (c && !c.live) { $('answer').textContent = c.name + ' is coming soon. Raise is live in Chennai for now.'; sel.value = S.city; return; } S.city = sel.value; store.set('raise.off.city', S.city); S.firstLoad = true; S.seen.clear(); $('briefText').textContent = ''; $('answer').textContent = ''; load(); };
+    sel.onchange = () => { const c = S.config.cities[sel.value]; if (c && !c.live) { $('answer').textContent = c.name + ' is coming soon. Raise is live in Chennai for now.'; sel.value = S.city; return; } S.city = sel.value; S.area = null; $('areaChip').classList.add('hidden'); store.set('raise.off.city', S.city); S.firstLoad = true; S.seen.clear(); $('briefText').textContent = ''; $('answer').textContent = ''; load(); };
     $('lang').value = S.lang;
     $('lang').onchange = () => { S.lang = $('lang').value; store.set('raise.off.lang', S.lang); };
     $('playBrief').onclick = playBrief;
@@ -382,6 +396,7 @@
       if (S.date.from && S.date.to && S.date.from > S.date.to) { S.date.to = S.date.from; $('dateTo').value = S.date.from; }
       if (S.data) renderComplaints(S.data.complaints);
     }; });
+    $('areaChipX').onclick = () => setArea(null);
     fitSelect($('city')); fitSelect($('lang'));
     $('city').addEventListener('change', () => fitSelect($('city')));
     $('lang').addEventListener('change', () => fitSelect($('lang')));

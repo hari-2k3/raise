@@ -72,7 +72,7 @@
       </section>
       <section class="card">
         <h2>Ward map</h2>
-        <p class="muted">Open complaints per ward. Darker = more.</p>
+        <p class="muted">Open complaints per ward. Darker = more. Tap a ward to see its complaints.</p>
         <div class="wardmap" id="wardmap"></div>
         <h2 class="mt">Callback requests</h2>
         <div id="callbacks"></div>
@@ -104,6 +104,7 @@
         <span class="date-custom hidden" id="dateCustom">
           <input type="date" id="dateFrom" aria-label="From date"> <span class="muted">to</span> <input type="date" id="dateTo" aria-label="To date">
         </span>
+        <span class="area-chip hidden" id="areaChip">📍 <span id="areaChipName"></span><button type="button" id="areaChipX" aria-label="Show all areas">✕</button></span>
         <span class="date-count mono" id="dateCount"></span>
       </div>
       <div id="complaints"></div>

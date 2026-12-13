@@ -83,7 +83,12 @@
         <div class="kv"><span>Open</span><b>${c.stats.open}</b></div>
         <div class="kv"><span>Past time limit</span><b>${c.stats.overdue}</b></div>
         <div class="kv"><span>Real complaints (pilot)</span><b>${c.pilot.filed}</b></div>
-        <div class="kv"><span>Median time to file</span><b>${c.pilot.medianFileSec == null ? '—' : c.pilot.medianFileSec + ' s'}</b></div></div>`).join('');
+        <div class="kv"><span>Median time to file</span><b>${c.pilot.medianFileSec == null ? '—' : c.pilot.medianFileSec + ' s'}</b></div>
+        ${c.pilot.filed ? `<div class="kv"><span>Languages</span><b>${esc(Object.entries(c.pilot.languages).map(([l, n]) => ({ en: 'English', ta: 'Tamil', hi: 'Hindi', bn: 'Bengali' }[l] || l) + ' ' + n).join(', '))}</b></div>
+        <div class="kv"><span>App / phone call</span><b>${c.pilot.filed - c.pilot.byCall} / ${c.pilot.byCall}</b></div>
+        <div class="kv"><span>First complaint ever (yes / no)</span><b>${c.pilot.firstTime.yes} / ${c.pilot.firstTime.no}</b></div>
+        <div class="kv"><span>Right department first time</span><b>${c.pilot.sortedFirstTime == null ? '—' : c.pilot.sortedFirstTime + '%'}</b></div>
+        <div class="kv"><span>Confirmed fixed / reopened</span><b>${c.pilot.confirmedFixed} / ${c.pilot.reopened}</b></div>` : ''}</div>`).join('');
       $('messages').innerHTML = d.messages.length ? d.messages.map(m => `<div class="msg"><small>${esc(new Date(m.at).toLocaleString())} · ${esc(m.phone)} · ${esc(m.kind || m.channel)} · ${esc(m.status || '')}${m.error ? ' · <b style="color:#d70015">' + esc(m.error) + '</b>' : ''}</small><br>${m.link ? m.text.split('(LINK)').map(esc).join(`<a href="${esc(m.link)}" target="_blank" rel="noopener">(LINK)</a>`) : esc(m.text)}</div>`).join('') : '<p class="muted">No messages yet.</p>';
     }
     $('login').onsubmit = async e => {
